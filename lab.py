@@ -56,9 +56,9 @@ def lid(m):
         s=s.cut(cylinder(P['jack_mount_d'],t+2,x,y,z-t-1))
     if 'hole' in m:
         s=s.cut(cylinder(m['hole'],t+2,0,16 if n==2 else 7,z-t-1))
-    s=s.fuse(raised(m['label'],2.9 if n==2 else 2.55,0,31 if n==2 else 16,z))
+    s=s.fuse(raised(m['label'],2.9 if n==2 else 2.55,0,31 if n==2 else 18 if m["kind"]=="junction" else 16,z))
     for l,(x,y) in zip(m['ports'],jack_positions(m)):
-        s=s.fuse(raised(l,2.45,x,y+7 if l!='C' else y-7,z))
+        s=s.fuse(raised(l,2.45,x,y+9 if l!='C' else y-7,z))
     if n==2:
         s=s.fuse(raised('OFF / ON',2.5,0,24,z))
     # Printed symbols: physical controls and the LED occupy the symbol zone.

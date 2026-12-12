@@ -1,20 +1,285 @@
 {
   "interface": {
-    "pitch": 42, "xy_gap": 0.5, "foot_profile": [[0,35.8,1.15],[0.8,37.4,1.95],[2.6,37.4,1.95],[4.65,41.5,4.0]],
-    "tile_z": 42, "floor_z": 7, "lid_thickness": 3.2, "shell_wall": 2.4,
-    "jack_pitch": 22, "jack_y_from_front_cell_center": -10,
-    "jack_mount_d": 8.2, "jack_head_d": 10, "jack_nut_d": 10, "jack_below_top_budget": 30.5,
-    "lid_screw_clearance_d": 2.8, "lid_screw_pilot_d": 2.05
+    "pitch": 42,
+    "xy_gap": 0.5,
+    "foot_profile": [
+      [
+        0,
+        35.8,
+        1.15
+      ],
+      [
+        0.8,
+        37.4,
+        1.95
+      ],
+      [
+        2.6,
+        37.4,
+        1.95
+      ],
+      [
+        4.65,
+        41.5,
+        4.0
+      ]
+    ],
+    "tile_z": 42,
+    "floor_z": 7,
+    "lid_thickness": 3.2,
+    "shell_wall": 2.4,
+    "jack_pitch": 22,
+    "jack_y_from_front_cell_center": -10,
+    "jack_mount_d": 8.2,
+    "jack_head_d": 10,
+    "jack_nut_d": 10,
+    "jack_below_top_budget": 30.5,
+    "lid_screw_clearance_d": 2.8,
+    "lid_screw_pilot_d": 2.05
   },
   "modules": [
-    {"id":"power_9v","label":"9V BATTERY","rows":2,"ports":["+","-"],"kind":"power","hole":6.5,"circuit":"B1+ -> SW1 -> R1 330R 1W -> R2 330R 1W -> +; B1- -> -"},
-    {"id":"switch","label":"SWITCH","ports":["A","B"],"kind":"toggle","hole":6.5,"circuit":"A -> maintained SPST -> B"},
-    {"id":"button","label":"BUTTON","ports":["A","B"],"kind":"button","hole":12.2,"circuit":"A -> normally open momentary SPST -> B"},
-    {"id":"resistor_1k","label":"1kΩ","ports":["A","B"],"kind":"resistor","circuit":"A -> 1kΩ 1/4W -> B"},
-    {"id":"resistor_4k7","label":"4.7kΩ","ports":["A","B"],"kind":"resistor","circuit":"A -> 4.7kΩ 1/4W -> B"},
-    {"id":"led_red","label":"RED LED","ports":["+","-"],"kind":"led","hole":5.2,"circuit":"+ -> 330Ω -> LED anode; cathode -> -; 1N4148 antiparallel across LED"},
-    {"id":"diode","label":"DIODE","ports":["A","K"],"kind":"diode","circuit":"A -> 1N4148 anode; cathode/band -> K"},
-    {"id":"capacitor","label":"100µF","ports":["A","B"],"kind":"capacitor","circuit":"100µF ≥16V bipolar capacitor and 100kΩ bleed resistor, both across A-B"},
-    {"id":"junction","label":"JUNCTION","ports":["A","B","C"],"kind":"junction","circuit":"A, B, C connected together; one electrical node"}
+    {
+      "id": "power_9v",
+      "label": "9V BATTERY",
+      "rows": 2,
+      "ports": [
+        "+",
+        "-"
+      ],
+      "kind": "power",
+      "hole": 6.5,
+      "circuit": "B1+ -> SW1 -> R1 330R 1W -> R2 330R 1W -> +; B1- -> -"
+    },
+    {
+      "id": "switch",
+      "label": "SWITCH",
+      "ports": [
+        "A",
+        "B"
+      ],
+      "kind": "toggle",
+      "hole": 6.5,
+      "circuit": "A -> maintained SPST -> B"
+    },
+    {
+      "id": "button",
+      "label": "BUTTON",
+      "ports": [
+        "A",
+        "B"
+      ],
+      "kind": "button",
+      "hole": 12.2,
+      "circuit": "A -> normally open momentary SPST -> B"
+    },
+    {
+      "id": "resistor_1k",
+      "label": "1kΩ",
+      "ports": [
+        "A",
+        "B"
+      ],
+      "kind": "resistor",
+      "circuit": "A -> 1kΩ 1/4W -> B"
+    },
+    {
+      "id": "resistor_4k7",
+      "label": "4.7kΩ",
+      "ports": [
+        "A",
+        "B"
+      ],
+      "kind": "resistor",
+      "circuit": "A -> 4.7kΩ 1/4W -> B"
+    },
+    {
+      "id": "led_red",
+      "label": "RED LED",
+      "ports": [
+        "+",
+        "-"
+      ],
+      "kind": "led",
+      "hole": 5.2,
+      "circuit": "+ -> 330Ω -> LED anode; cathode -> -; 1N4148 antiparallel across LED"
+    },
+    {
+      "id": "diode",
+      "label": "DIODE",
+      "ports": [
+        "A",
+        "K"
+      ],
+      "kind": "diode",
+      "circuit": "A -> 1N4148 anode; cathode/band -> K"
+    },
+    {
+      "id": "capacitor",
+      "label": "100µF",
+      "ports": [
+        "A",
+        "B"
+      ],
+      "kind": "capacitor",
+      "circuit": "100µF ≥16V bipolar capacitor and 100kΩ bleed resistor, both across A-B"
+    },
+    {
+      "id": "junction",
+      "label": "JUNCTION",
+      "ports": [
+        "A",
+        "B",
+        "C"
+      ],
+      "kind": "junction",
+      "circuit": "A, B, C connected together; one electrical node"
+    },
+    {
+      "id": "led_green",
+      "label": "GREEN LED",
+      "ports": [
+        "+",
+        "-"
+      ],
+      "kind": "led",
+      "hole": 5.2,
+      "circuit": "Same 330R and reverse clamp as red LED; use high-efficiency green 5 mm LED.",
+      "wave": 2
+    },
+    {
+      "id": "resistor_10k",
+      "label": "10kΩ",
+      "ports": [
+        "A",
+        "B"
+      ],
+      "kind": "resistor",
+      "circuit": "10kΩ 1/4W across A-B.",
+      "wave": 2
+    },
+    {
+      "id": "resistor_100k",
+      "label": "100kΩ",
+      "ports": [
+        "A",
+        "B"
+      ],
+      "kind": "resistor",
+      "circuit": "100kΩ 1/4W across A-B.",
+      "wave": 2
+    },
+    {
+      "id": "capacitor_1uf",
+      "label": "1µF FILM",
+      "ports": [
+        "A",
+        "B"
+      ],
+      "kind": "capacitor",
+      "circuit": "Nonpolar 1µF ≥25V film cap across A-B, with 1MΩ bleed.",
+      "wave": 2
+    },
+    {
+      "id": "pot_10k",
+      "label": "10kΩ KNOB",
+      "rows": 2,
+      "ports": [
+        "L",
+        "R",
+        "W"
+      ],
+      "kind": "pot",
+      "hole": 7.2,
+      "control_y": 15,
+      "control_envelope": [
+        19,
+        25,
+        19
+      ],
+      "circuit": "Linear 10kΩ track ends L/R and wiper W. Wire so clockwise increases W voltage when R is positive.",
+      "wave": 2
+    },
+    {
+      "id": "selector",
+      "label": "SELECTOR",
+      "rows": 2,
+      "ports": [
+        "L",
+        "R",
+        "COM"
+      ],
+      "kind": "selector",
+      "hole": 6.5,
+      "control_y": 15,
+      "control_envelope": [
+        18,
+        15,
+        18
+      ],
+      "circuit": "SPDT ON-ON; COM switches between L and R. Verify lever direction with meter.",
+      "wave": 2
+    },
+    {
+      "id": "button_nc",
+      "label": "BREAK BUTTON",
+      "ports": [
+        "A",
+        "B"
+      ],
+      "kind": "button",
+      "hole": 12.2,
+      "control_envelope": [
+        15,
+        15,
+        22
+      ],
+      "circuit": "Normally closed SPST between A and B. Open when pressed.",
+      "wave": 2
+    },
+    {
+      "id": "transistor_npn",
+      "label": "NPN 2N3904",
+      "ports": [
+        "C",
+        "E",
+        "B"
+      ],
+      "kind": "npn",
+      "circuit": "C/E direct; B via 10kΩ; 100kΩ from device base to emitter; anti-parallel 1N4148 from emitter anode to device base cathode.",
+      "wave": 2
+    },
+    {
+      "id": "light_sensor",
+      "label": "LIGHT SENSOR",
+      "ports": [
+        "C",
+        "E"
+      ],
+      "kind": "photo",
+      "hole": 3.4,
+      "control_envelope": [
+        6,
+        6,
+        12
+      ],
+      "circuit": "C via 1kΩ to BPW85C collector; E to emitter; 1N4148 reverse clamp across device C/E (band to collector).",
+      "wave": 2
+    },
+    {
+      "id": "piezo",
+      "label": "PIEZO BEEP",
+      "ports": [
+        "+",
+        "-"
+      ],
+      "kind": "piezo",
+      "control_envelope": [
+        14,
+        14,
+        14
+      ],
+      "circuit": "+ via 1N5819 to positive PK-12N40PQ terminal; - to negative. Active 3–15V piezo.",
+      "wave": 2
+    }
   ]
 }

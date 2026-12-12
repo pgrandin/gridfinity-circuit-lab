@@ -54,16 +54,26 @@ def lid(m):
         s=s.cut(cq.Solid.makeCone(1.4,2.75,1.35,cq.Vector(x,y,z-1.35)))
     for x,y in jack_positions(m):
         s=s.cut(cylinder(P['jack_mount_d'],t+2,x,y,z-t-1))
+    cy=m.get('control_y',16 if n==2 else 7)
     if 'hole' in m:
-        s=s.cut(cylinder(m['hole'],t+2,0,16 if n==2 else 7,z-t-1))
+        s=s.cut(cylinder(m['hole'],t+2,0,cy,z-t-1))
+    if m['kind']=='piezo':
+        # Sound grille. A locating ring holds the nominal 14 mm top-ported
+        # housing against the lid; adult secures it with flexible insulation-rated adhesive.
+        for x,dy in ((0,0),(-3,0),(3,0),(0,-3),(0,3)):
+            s=s.cut(cylinder(1.8,t+2,x,cy+dy,z-t-1))
+        ring=cylinder(17.5,3.3,0,cy,z-t-3.15).cut(cylinder(14.5,4,0,cy,z-t-3.2))
+        s=s.fuse(ring)
     s=s.fuse(raised(m['label'],2.9 if n==2 else 2.55,0,31 if n==2 else 18 if m["kind"]=="junction" else 16,z))
     for l,(x,y) in zip(m['ports'],jack_positions(m)):
-        s=s.fuse(raised(l,2.45,x,y+9 if l!='C' else y-7,z))
-    if n==2:
+        s=s.fuse(raised(l,2.45,x,(y+9 if l!='C' else y-7) if m.get('wave',1)==1 else (y+9 if x!=0 else (y-7 if m['kind']!='npn' else y+7)),z))
+    if m['kind']=='power':
         s=s.fuse(raised('OFF / ON',2.5,0,24,z))
+    if m['kind'] in ('pot','selector'):
+        s=s.fuse(raised('L     R',2.65,0,24,z))
     # Printed symbols: physical controls and the LED occupy the symbol zone.
     k=m['kind']
-    if k in ('resistor','diode','capacitor'):
+    if k in ('resistor','diode','capacitor','npn'):
         zz=z-.08
         def seg(x1,y1,x2,y2,w=.65):
             import math
@@ -74,6 +84,8 @@ def lid(m):
             lines=list(zip(pts,pts[1:]))+[((6,7),(9,7))]
         elif k=='diode':
             lines=[((-9,7),(-3,7)),((-3,4),(-3,10)),((-3,10),(3,7)),((3,7),(-3,4)),((3,4),(3,10)),((3,7),(9,7))]
+        elif k=='npn':
+            lines=[((8,8),(11,8)),((11,4),(11,12)),((11,11),(16,14)),((11,5),(16,2)),((16,2),(15,5)),((16,2),(13,2))]
         else:
             lines=[((-9,7),(-2,7)),((2,7),(9,7)),((-2,3.5),(-2,10.5)),((2,3.5),(2,10.5))]
         for a,b in lines: s=s.fuse(seg(*a,*b))
@@ -87,10 +99,12 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out',type=Path,default=Path('exports'))
     p.add_argument('--only',choices=[m['id'] for m in M])
+    p.add_argument('--wave',type=int,choices=(1,2),help='Keep only one family wave')
     args=p.parse_args(); d=args.out; d.mkdir(parents=True,exist_ok=True)
     report=[]
     for m in M:
         if args.only and m['id']!=args.only: continue
+        if args.wave and m.get('wave',1)!=args.wave: continue
         s,l=shell(m),lid(m)
         assert s.isValid() and l.isValid() and len(s.Solids())==len(l.Solids())==1,m['id']
         assert abs(s.intersect(l).Volume())<.001,m['id']

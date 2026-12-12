@@ -44,3 +44,7 @@ Mm; +Y is rear; Z=0 at foot bottom; each tile centered on its full body. The [st
 ## Rebuild
 
 Python 3.11+, CadQuery 2.7, DejaVu Sans. Run **python lab.py --out exports** and **python verify.py exports**. Run **python lab.py --only resistor_1k --out test_tile** for one fit print. Edit modules.json for interface and registry changes. Optional render: **blender -b -t 8 --python render.py -- exports preview.png** (Blender 4.3).
+
+## Expansion
+
+[Expansion 02](EXPANSION.md) adds ten tiles using the same interface. Add **--wave 1** to the rebuild command for just this original pack, or **--wave 2** for the expansion.

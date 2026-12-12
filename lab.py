@@ -1,0 +1,105 @@
+"""Generate the Gridfinity beginner lab. Units: mm; +Y is the rear."""
+from pathlib import Path
+import argparse, json
+import cadquery as cq
+ROOT=Path(__file__).resolve().parent
+CFG=json.loads((ROOT/'modules.json').read_text())
+P=CFG['interface']
+M=CFG['modules']
+
+def box(w,h,d,x=0,y=0,z=0):
+    return cq.Workplane('XY').box(w,h,d,centered=(True,True,False)).val().translate((x,y,z))
+def rr(w,h,r,d,x=0,y=0,z=0):
+    return cq.Workplane('XY').box(w,h,d,centered=(True,True,False)).edges('|Z').fillet(r).val().translate((x,y,z))
+def cylinder(d,h,x,y,z):
+    return cq.Solid.makeCylinder(d/2,h,cq.Vector(x,y,z))
+def foot_wire(w,r,cy,z):
+    shape=rr(w,w,r,0.2,0,cy,z)
+    return min(shape.Faces(),key=lambda f:f.Center().z).outerWire()
+def foot(cy):
+    return cq.Solid.makeLoft([foot_wire(w,r,cy,z) for z,w,r in P['foot_profile']],True)
+def layout(m):
+    n=m.get('rows',1); pitch=P['pitch']
+    return n,pitch*n-P['xy_gap'],-(n-1)*pitch/2
+def screw_positions(m):
+    _,h,_=layout(m); return [(x,y) for x in (-16,16) for y in (-h/2+3.75,h/2-3.75)]
+def jack_positions(m):
+    _,_,front=layout(m); x=P['jack_pitch']/2; y=front+P['jack_y_from_front_cell_center']
+    return [(-x,y),(x,y)]+([(0,y+21)] if len(m['ports'])==3 else [])
+def shell(m):
+    n,h,_=layout(m); w=P['pitch']-P['xy_gap']; base=P['foot_profile'][-1][0]
+    floor=P['floor_z']; wall=P['shell_wall']; top=P['tile_z']-P['lid_thickness']
+    s=rr(w,h,4,top-base,z=base).cut(rr(w-2*wall,h-2*wall,2,top-floor+1,z=floor))
+    for i in range(n):
+        s=s.fuse(foot((i-(n-1)/2)*P['pitch']))
+    for x,y in screw_positions(m):
+        s=s.fuse(cylinder(6.6,top-floor,x,y,floor))
+    for x,y in screw_positions(m):
+        s=s.cut(cylinder(P['lid_screw_pilot_d'],8.5,x,y,top-8.4))
+    if m['kind']=='power':
+        # 27.7 mm internal width. Retention is an adhesive-backed strap
+        # across the body or a fitted nonconductive foam pad, not the snap wires.
+        for x in (-15,15):
+            s=s.fuse(box(2.3,42,5,x,3,floor))
+        s=s.fuse(box(29,2,4,0,-21,floor))
+    return s.clean()
+
+def raised(t,size,x,y,z):
+    return cq.Workplane('XY').text(t,size,.47,font='DejaVu Sans',kind='bold',combine=False).val().translate((x,y,z-.08))
+def lid(m):
+    n,h,f=layout(m); w=P['pitch']-P['xy_gap']; t=P['lid_thickness']; z=P['tile_z']
+    s=rr(w,h,4,t,z=z-t)
+    for x,y in screw_positions(m):
+        s=s.cut(cylinder(P['lid_screw_clearance_d'],t+2,x,y,z-t-1))
+        s=s.cut(cq.Solid.makeCone(1.4,2.75,1.35,cq.Vector(x,y,z-1.35)))
+    for x,y in jack_positions(m):
+        s=s.cut(cylinder(P['jack_mount_d'],t+2,x,y,z-t-1))
+    if 'hole' in m:
+        s=s.cut(cylinder(m['hole'],t+2,0,16 if n==2 else 7,z-t-1))
+    s=s.fuse(raised(m['label'],2.9 if n==2 else 2.55,0,31 if n==2 else 16,z))
+    for l,(x,y) in zip(m['ports'],jack_positions(m)):
+        s=s.fuse(raised(l,2.45,x,y+7 if l!='C' else y-7,z))
+    if n==2:
+        s=s.fuse(raised('OFF / ON',2.5,0,24,z))
+    # Printed symbols: physical controls and the LED occupy the symbol zone.
+    k=m['kind']
+    if k in ('resistor','diode','capacitor'):
+        zz=z-.08
+        def seg(x1,y1,x2,y2,w=.65):
+            import math
+            b=box(math.hypot(x2-x1,y2-y1)+.30,w,.47,0,0,zz)
+            return b.rotate((0,0,0),(0,0,1),math.degrees(math.atan2(y2-y1,x2-x1))).translate(((x1+x2)/2,(y1+y2)/2,0))
+        if k=='resistor':
+            pts=[(-9,7),(-6,7),(-6,9.5),(6,9.5),(6,4.5),(-6,4.5),(-6,7)]
+            lines=list(zip(pts,pts[1:]))+[((6,7),(9,7))]
+        elif k=='diode':
+            lines=[((-9,7),(-3,7)),((-3,4),(-3,10)),((-3,10),(3,7)),((3,7),(-3,4)),((3,4),(3,10)),((3,7),(9,7))]
+        else:
+            lines=[((-9,7),(-2,7)),((2,7),(9,7)),((-2,3.5),(-2,10.5)),((2,3.5),(2,10.5))]
+        for a,b in lines: s=s.fuse(seg(*a,*b))
+    return s.clean()
+
+def coupon():
+    """One 1x1 actual-foot test with the exact same front two jack centers."""
+    return lid(M[3]),shell(M[3])
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--out',type=Path,default=Path('exports'))
+    p.add_argument('--only',choices=[m['id'] for m in M])
+    args=p.parse_args(); d=args.out; d.mkdir(parents=True,exist_ok=True)
+    report=[]
+    for m in M:
+        if args.only and m['id']!=args.only: continue
+        s,l=shell(m),lid(m)
+        assert s.isValid() and l.isValid() and len(s.Solids())==len(l.Solids())==1,m['id']
+        assert abs(s.intersect(l).Volume())<.001,m['id']
+        for obj,suffix in [(s,'shell'),(l,'lid')]:
+            cq.exporters.export(obj,str(d/f"{m['id']}_{suffix}.step"))
+            printable=obj if suffix=='shell' else obj.translate((0,0,-(P['tile_z']-P['lid_thickness'])))
+            cq.exporters.export(printable,str(d/f"{m['id']}_{suffix}.stl"),tolerance=.08,angularTolerance=.12)
+        b=s.BoundingBox()
+        report.append({'id':m['id'],'footprint_mm':[round(b.xlen,3),round(b.ylen,3)],'enclosure_top_z_mm':P['tile_z'],'port_xy_mm':jack_positions(m),'shell_lid_overlap_mm3':0,'jack_terminal_bottom_clearance_budget_mm':round(P['tile_z']-P['jack_below_top_budget']-P['floor_z'],2)})
+    (d/'cad-checks.json').write_text(json.dumps(report,indent=2)+'\n')
+    print('Exported and validated',len(report),'modules')
+if __name__=='__main__': main()

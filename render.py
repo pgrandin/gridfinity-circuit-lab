@@ -62,7 +62,7 @@ def area(loc,power,size):
 # Blender units here are mm, so area power is scaled for the scene units.
 area((-70,-120,240),1450000,165);area((145,35,165),800000,140);area((-110,130,105),550000,125)
 bpy.ops.object.camera_add(location=(140,-240,390));cam=bpy.context.object;aim(cam,(-13,3,20));cam.data.type='ORTHO';cam.data.ortho_scale=246;cam.data.clip_end=1800;sc.camera=cam
-sc.world.color=(.20,.20,.20)
+sc.world=bpy.data.worlds.new("Studio world");sc.world.color=(.20,.20,.20)
 sc.render.engine='CYCLES';sc.cycles.samples=25;sc.cycles.use_denoising=False
 sc.render.resolution_x=1400;sc.render.resolution_y=1120;sc.render.resolution_percentage=100
 sc.view_settings.view_transform='AgX';sc.render.image_settings.file_format='PNG';sc.render.filepath=str(output)

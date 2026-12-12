@@ -41,7 +41,7 @@ def shell(m):
         # across the body or a fitted nonconductive foam pad, not the snap wires.
         for x in (-15,15):
             s=s.fuse(box(2.3,42,5,x,3,floor))
-        s=s.fuse(box(29,2,4,0,-21,floor))
+        s=s.fuse(box(29,2,4,0,-22.2,floor))
     return s.clean()
 
 def raised(t,size,x,y,z):

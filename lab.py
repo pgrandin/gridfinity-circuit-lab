@@ -46,14 +46,15 @@ def shell(m):
 
 def raised(t,size,x,y,z):
     return cq.Workplane('XY').text(t,size,.47,font='DejaVu Sans',kind='bold',combine=False).val().translate((x,y,z-.08))
-def lid(m):
+def lid(m, jack_d=None):
     n,h,f=layout(m); w=P['pitch']-P['xy_gap']; t=P['lid_thickness']; z=P['tile_z']
     s=rr(w,h,4,t,z=z-t)
     for x,y in screw_positions(m):
         s=s.cut(cylinder(P['lid_screw_clearance_d'],t+2,x,y,z-t-1))
         s=s.cut(cq.Solid.makeCone(1.4,2.75,1.35,cq.Vector(x,y,z-1.35)))
+    jack_d=P['jack_mount_d'] if jack_d is None else jack_d
     for x,y in jack_positions(m):
-        s=s.cut(cylinder(P['jack_mount_d'],t+2,x,y,z-t-1))
+        s=s.cut(cylinder(jack_d,t+2,x,y,z-t-1))
     cy=m.get('control_y',16 if n==2 else 7)
     if 'hole' in m:
         s=s.cut(cylinder(m['hole'],t+2,0,cy,z-t-1))

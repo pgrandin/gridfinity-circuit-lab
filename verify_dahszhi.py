@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 import cadquery as cq
 from lab import M, lid, shell
-from dahszhi import check_ports, gauge, PILOT_D
+from dahszhi import check_ports, LEGACY_BORE
 
 def stl_faces(path):
     data=path.read_bytes()
@@ -29,8 +29,12 @@ def main():
         all_files[path.name]=stl_faces(path)
         if path.stem.endswith('_lid'):
             m=next(m for m in M if path.stem==m['id']+'_lid')
-            check_ports(m,shell(m),step,lid(m),report['design_bore_mm'])
-    assert len(all_files)==len(report['modules'])+2
+            check_ports(m,shell(m),step,lid(m,LEGACY_BORE),report['design_bore_mm'])
+    expected = {m['id'] + '_lid.stl' for m in report['modules']}
+    if 'resistor_1k_lid.stl' in expected:
+        expected.add('resistor_1k_unchanged_shell.stl')
+    expected.add('Dahszhi_fit_gauge_3p8_to_7p2.stl')
+    assert set(all_files) == expected
     print('PASS:',len(all_files),'closed STLs; reimport STEP and mount witnesses.')
     (d/'delivery-checks.json').write_text(json.dumps(all_files,indent=2)+'\n')
 if __name__=='__main__': main()

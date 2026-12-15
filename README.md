@@ -1,6 +1,16 @@
-# Gridfinity Circuit Lab · rev A
+# Gridfinity Circuit Lab
 
-Editable CadQuery enclosure family for nine beginner circuits. Battery-only prototype for adult assembly and supervised use. No mains, USB, wall supply, or bench supply. Not a certified toy or electrical enclosure.
+Editable CadQuery enclosure family for 19 beginner circuit modules. Battery-only prototype for adult assembly and supervised use. No mains, USB, wall supply, or bench supply. Not a certified toy or electrical enclosure.
+
+![Gridfinity Circuit Lab layout with illustrative leads and controls](images/tiles.png)
+
+## Build a first tile
+
+Download the first-fit pack or the complete STEP and STL set at https://github.com/pgrandin/gridfinity-circuit-lab/releases/latest
+
+Start with the **3.2 mm fit gauge**. The Ø6.4 mm holes in the new lids are a trial size for the Dahszhi B0CTKCQX5J socket. Confirm the fit on the gauge, then try the 1 kΩ cover with two sockets before printing more. See DAHSZHI.md for the mounting procedure and how to regenerate the lids at another size.
+
+![Actual STEP model of the 1 kΩ lid and two sockets](images/mount.jpg)
 
 ## Reuse research
 
@@ -12,18 +22,18 @@ Editable CadQuery enclosure family for nine beginner circuits. Battery-only prot
 Mm; +Y is rear; Z=0 at foot bottom; each tile centered on its full body. The [standard 42 mm pitch](https://github.com/gridfinity-unofficial/specification) is maintained, with a stepped foot at each cell and no electrical baseplate. Ordinary tile 1 × 1 (41.5 × 41.5 outside); battery 1 × 2 (41.5 × 83.5). Lid top Z42, no stack lip. Jack heads and controls project above the lid. This is a bench lab, not a shallow drawer insert.
 
 - Front A/B or +/− centers are X=−11/+11, Y=−10 from the front cell center, 22 mm apart; on the power tile absolute Y=−31. The junction adds C at X=0, Y=+11 from the front cell center. All have the same mounting face Z42.
-- Reference jack [Electro-PJP 228-4](https://www.electro-pjp.com/en/Product/o2mm-safety-banana-socket-with-o10mm-round-nut-m3-threaded-stud-and-hex-nuts-terminal/): 2 mm mating interface, M8×0.75 body, Ø10 nut, M3 rear stud per [panel drawing](https://tokiwa-image.sakura.ne.jp/html/upload/pdf/catalog/34/66455e810f6a86.12110285.pdf#page=67). Ø8.2 printed mount in 3.2 mm panel. Conservative 30.5 mm metal/jack depth budget from the top plane, leaving 4.5 mm to solid floor. Test one physical jack and lead together: shrouded and unshrouded families are not automatically interchangeable. If substituting hardware, preserve the port axes and change panel bore and depth budget in JSON.
-- Pilot lids: four M2.5×8 countersunk thread-forming screws for plastic; sample the Ø2.05 pilot first and adjust for the screw/print. Orient shell base-down and lid underside-down; suggested 0.2 mm layers, four perimeters. Gray PLA or PETG; no slicer validation. Hold the tile when unplugging until a physical check shows that it won't lift. Don't put loose magnets inside.
+- Black 2 mm panel socket https://www.amazon.com/dp/B0CTKCQX5J with a solder tab and slotted nut. The 19 tiles require 42 sockets and 76 lid screws. The original Ø8.2 mm Electro-PJP holes have been replaced across both packs. Keep the existing shells.
+- Lid fasteners use four M2.5×8 countersunk thread-forming screws for plastic; sample the Ø2.05 pilot first and adjust for the screw/print. Orient shell base-down and lid underside-down; suggested 0.2 mm layers, four perimeters. The piezo lid has a projecting underside ring and needs support under the plate when printed labels up. Gray PLA or PETG; no slicer validation. Hold the tile when unplugging until a physical check shows that it won't lift. Don't put loose magnets inside.
 - Toggle and power switch: 1/4-inch-class threaded toggle, SPST or COM/NO of SPDT, ≥12 VDC / 100 mA, body ≤16×12 and ≤12 mm below panel. Button: 12 mm threaded non-latching NO switch, ≥12 VDC / 100 mA, body ≤15 mm diameter and ≤22 mm below panel. Confirm your exact actuators and anti-rotation needs; these are prototype holes. Red LED opening 5.2 mm: retain a nominal 5 mm LED with a compatible clip/bracket behind lid; test the clip rather than relying on a tight hole.
 - Battery fits flat with snap end to rear, model-gauged at 48.5×26.5×17.5 mm per [Energizer 522](https://energizer.com/lat/puerto-rico/wp-content/uploads/sites/15/2024/05/522_9V.pdf). 11 mm nominal to rear inner wall from gauge at centerline, before snap wiring. The low rails are guides, not retention. Use a nonconductive strap/foam and confirm the covered snap and bend. Adult replacement via lid. Keep insulated joints, limiting resistors and battery separated and mechanically secured. The kit is not evaluated for unattended use or fault testing by children.
 
 ## Electrical assembly
 
-19 jacks total: 17 standard plus one red and one black for the battery. Use insulated ring terminals or heat-shrink at M3 posts and secure the wiring. Use one battery only; never connect to another source. Disconnect power while repatching.
+The first nine tiles use 19 jacks. The ten tiles in EXPANSION.md use another 23. Follow the printed polarity marks, including when all the sockets are black. Insulate the solder tabs with heat-shrink and secure the wiring. Use one battery only; never connect to another source. Disconnect power while repatching.
 
 | Tile | Internal circuit |
 |---|---|
-| 9V BATTERY | Covered PP3 snap positive → on/off switch → 330 Ω 1 W → 330 Ω 1 W → red jack; snap negative → black. Flameproof resistors, secured clear of the battery and print. No bypass. Label 9 V no load / limited output. |
+| 9V BATTERY | Covered PP3 snap positive → on/off switch → 330 Ω 1 W → 330 Ω 1 W → + socket, snap negative → − socket. Flameproof resistors, secured clear of the battery and print. No bypass. Label 9 V no load / limited output. |
 | SWITCH | A–B via a maintained SPST. |
 | BUTTON | A–B via a normally open momentary SPST. |
 | 1kΩ | 1 kΩ, ¼ W between A and B. |
@@ -33,7 +43,7 @@ Mm; +Y is rear; Z=0 at foot bottom; each tile centered on its full body. The [st
 | 100µF | Nonpolar 100 µF ≥16 V and 100 kΩ ¼ W bleed, both across A/B. Use an insulated assembly fitting in a 16×25×20 mm central/rear volume. No polarized electrolytic substitution. |
 | JUNCTION | Tie A, B and C together as one node; not a power bus. |
 
-660 Ω limits an output short to about 13.6 mA at 9 V nominal, or under 16.0 mA at 10 V with both resistors 5% low. Worst calculated per-resistor dissipation with both present is ~0.08 W. This is resistively limited, not a regulated 9 V rail; don't use motors or buzzers with this design. Don't short a bare battery or leave a fault powered. Adult first checks polarity, off-state and current through a known 1 kΩ test load (about 5.4 mA at 9 V nominal). No physical, thermal or electrical test was run.
+660 Ω limits an output short to about 13.6 mA at 9 V nominal, or under 16.0 mA at 10 V with both resistors 5% low. Worst calculated per-resistor dissipation with both present is ~0.08 W. This is resistively limited, not a regulated 9 V rail; avoid motors and high-current buzzers. The expansion specifies a low-current active piezo. Don't short a bare battery or leave a fault powered. Adult first checks polarity, off-state and current through a known 1 kΩ test load (about 5.4 mA at 9 V nominal). No physical, thermal or electrical test was run.
 
 ## Starter circuits
 
@@ -43,8 +53,12 @@ Mm; +Y is rear; Z=0 at foot bottom; each tile centered on its full body. The [st
 
 ## Rebuild
 
-Python 3.11+, CadQuery 2.7, DejaVu Sans. Run **python lab.py --out exports** and **python verify.py exports**. Run **python lab.py --only resistor_1k --out test_tile** for one fit print. Edit modules.json for interface and registry changes. Optional render: **blender -b -t 8 --python render.py -- exports preview.png** (Blender 4.3).
+Use Python 3.12 with CadQuery 2.8. The font and the Partarium socket STEP are included. Run from the repository root in a virtual environment.
 
-## Expansion
+```sh
+python -m pip install -r requirements.txt
+python lab.py --out exports
+python verify.py exports
+```
 
-[Expansion 02](EXPANSION.md) adds ten tiles using the same interface. Add **--wave 1** to the rebuild command for just this original pack, or **--wave 2** for the expansion.
+Use `--only resistor_1k` for one tile, `--wave 1` for the original nine or `--wave 2` for the expansion. Use a separate output directory for each selection. Each module has a shell and a lid in STEP and STL, plus an assembly STEP showing the fitted jacks. Print only the shell and lid STLs. The assembly excludes wiring, screws, battery and control hardware. See PREVIEW.md for the optional Blender layout.

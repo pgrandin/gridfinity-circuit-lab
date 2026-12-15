@@ -92,15 +92,17 @@ for m in modules:
     color=pwr if key=='power_9v' else graphite
     put_mesh(assets/(key+'_shell.stl'),key+' shell',(x,y,0),color)
     lid=put_mesh(assets/(key+'_lid.stl'),key+' lid',(x,y,z-thickness),color)
+    panel_top = max(v.co.z for v in lid.data.vertices) - .39  # raised legend
+    lid.location.z = z - panel_top
     lid.data.materials.append(legend)
     for f in lid.data.polygons:
-        if max(lid.data.vertices[i].co.z for i in f.vertices)>thickness+.045:f.material_index=1
+        if max(lid.data.vertices[i].co.z for i in f.vertices)>panel_top+.045:f.material_index=1
     fy=y-(rows-1)*pitch/2+P['jack_y_from_front_cell_center']
     cxys=[(x-11,fy),(x+11,fy)]+([(x,fy+21)] if len(m['ports'])==3 else [])
     for pname,(cx,cy) in zip(m['ports'],cxys):
         # D8.6 from listing; top stack/recess and contacts are illustrative.
-        turn(key+' '+pname+' black jack',cx,cy,z,[(2.47,0),(4.3,0),(4.3,1.85),(4.11,2.15),(2.47,2.15)],black)
-        turn('Recessed 2 mm contact',cx,cy,z,[(1.02,.35),(2.47,.35),(2.47,1.53),(1.32,1.53),(1.02,1.28)],silver)
+        turn(key+' '+pname+' black jack',cx,cy,z,[(1.85,0),(4.3,0),(4.3,2.75),(4.05,3),(2.05,3),(1.85,2.8)],black)
+        turn('Recessed 2 mm contact',cx,cy,z,[(1,.35),(1.85,.35),(1.85,1.4),(1.15,1.4),(1,1.25)],silver)
         cylinder('Jack shadow floor',cx,cy,z+.3,1.03,.12,black,0)
         ports[key,pname]=(cx,cy)
     for xx in (-16,16):
@@ -124,10 +126,10 @@ assert len(ports)==42 and len(occupied)==22
 def jumper(a,b,color,bulge=0,long=False):
     x,y=ports[a];xx,yy=ports[b]
     for tx,ty in ((x,y),(xx,yy)):
-        cylinder('Straight insulated plug grip',tx,ty,z+7.4,3.2,10.8,color,.55)
+        cylinder('Straight insulated plug grip',tx,ty,z+8.4,3.2,10.8,color,.55)
         for j in range(3):
-            cylinder('Plug strain-relief rib',tx,ty,z+12.4+1.04*j,2.10-.15*j,.72,color,.22)
-    a3=(x,y,z+14.7);b3=(xx,yy,z+14.7)
+            cylinder('Plug strain-relief rib',tx,ty,z+13.4+1.04*j,2.10-.15*j,.72,color,.22)
+    a3=(x,y,z+15.7);b3=(xx,yy,z+15.7)
     if long:
         pts=[a3,(x-3,y-9,64),(x-7,y-24,57),(x+21,y-36,46),(xx-26,yy-38,45),(xx+2,yy-17,57),(xx+2,yy-7,65),b3]
     else:

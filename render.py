@@ -44,14 +44,16 @@ for i,m in enumerate(present):
     key=m['id'];color=pwr if key=='power_9v' else body
     add_stl(src/(key+'_shell.stl'),key+' shell',(x,y,0),color)
     t=add_stl(src/(key+'_lid.stl'),key+' lid',(x,y,38.8),color)
+    panel_top=max(v.co.z for v in t.data.vertices)-.39
+    t.location.z=42-panel_top
     t.data.materials.append(light)
     for p in t.data.polygons:
-        if max(t.data.vertices[i].co.z for i in p.vertices)>3.25: p.material_index=1
+        if max(t.data.vertices[i].co.z for i in p.vertices)>panel_top+.05: p.material_index=1
     power=key=='power_9v'; long=m.get('rows',1)==2; py=y-10-(21 if long else 0)
     for n,(cx,cy) in enumerate([(x-11,py),(x+11,py)]+([(x,py+21)] if len(m['ports'])==3 else [])):
         c=red if (power or m['kind'] in ('led','piezo')) and n==0 else blue if len(m['ports'])==3 else trim
-        ring('Insulated jack',cx,cy,42,5,2.65,3.2,c)
-        ring('Recessed metal center',cx,cy,42.1,2.64,1,1.3,steel)
+        ring('Insulated jack',cx,cy,42,4.3,1.85,3,trim)
+        ring('Recessed metal center',cx,cy,42.1,1.84,1,1.3,steel)
         cyl('Socket depth proxy',cx,cy,42.1,1,.2,trim)
     for xx in (-16,16):
         for yy in (-17-(21 if long else 0),17+(21 if long else 0)):

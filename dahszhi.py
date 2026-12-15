@@ -5,7 +5,8 @@ import cadquery as cq
 from lab import M, P, lid, shell, box, rr, cylinder, raised, jack_positions
 
 PART = "B0CTKCQX5J"
-FACE_OD_REPORTED = 8.6  # overall, not a claim about the bearing land
+LEGACY_BORE = 8.2  # Electro-PJP 228-4
+FACE_OD_REPORTED = P["jack_head_d"]  # overall, not a claim about the bearing land
 OVERALL_L_REPORTED = 23.0
 PILOT_D = 3.0  # intentionally undersized locating hole; drill to the hardware
 SIZES = (3.8,4.0,4.2,4.4,4.6,4.8,5.0,5.2,5.4,5.6,5.8,6.0,6.2,6.4,6.6,6.8,7.0,7.2)
@@ -13,10 +14,10 @@ LID_T = P['lid_thickness']
 Z = P['tile_z']
 LOW = Z - LID_T
 NUT_TOOL_D = 12.0  # tool with lid removed
-NUT_INSTALLED_D = 10.0  # conservative in-shell witness; measure the real nut
+NUT_INSTALLED_D = P['jack_nut_d']  # conservative in-shell witness; measure the real nut
 NUT_TOOL_DEPTH = 7.0  # local access below lid, before wiring
 WIRE_D = 10.0
-WIRE_DEPTH = 30.5  # same conservative envelope used by released tiles
+WIRE_DEPTH = P['jack_below_top_budget']  # same conservative envelope used by released tiles
 
 def gauge():
     g=rr(96,49,2.0,LID_T)
@@ -65,10 +66,10 @@ def check_ports(m,s,l,old,d):
             battery=box(26.5,48.5,17.5,0,4,7)
             assert all(battery.intersect(a).Volume()<eps for a in (local,wiring)),(key,'battery')
     count=len(jack_positions(m))
-    assert abs(l.Volume()-old.Volume()-count*math.pi/4*(P['jack_mount_d']**2-d*d)*LID_T)<.002,key
+    assert abs(l.Volume()-old.Volume()-count*math.pi/4*(LEGACY_BORE**2-d*d)*LID_T)<.002,key
     assert old.cut(l).Volume()<eps,key  # no geometry removed from existing lid
     for x,y in jack_positions(m):   # exactly reproduce original after boring back to its diameter
-        l=l.cut(cylinder(P['jack_mount_d'],LID_T+2,x,y,LOW-1))
+        l=l.cut(cylinder(LEGACY_BORE,LID_T+2,x,y,LOW-1))
     assert l.cut(old).Volume()+old.cut(l).Volume()<eps,key
     return count
 
@@ -80,22 +81,22 @@ def main():
     g.add_argument('--pilot',action='store_true',help='3 mm pilot lids; drill to fit')
     g.add_argument('--bore',type=float,help='Measured best-fitting coupon size; 3.8–7.2 mm')
     args=p.parse_args()
-    d=args.bore if args.bore is not None else PILOT_D
+    d = PILOT_D if args.pilot else (args.bore if args.bore is not None else P['jack_mount_d'])
     if args.bore is not None and not SIZES[0]<=d<=SIZES[-1]:
         p.error('bore outside the validated gauge range; confirm bearing land before enlarging')
     out=args.out; out.mkdir(parents=True,exist_ok=True)
     save(gauge(),out/'Dahszhi_fit_gauge_3p8_to_7p2')
-    audit={'part':PART,'design_bore_mm':d, 'fit_status':'drill-to-fit pilot' if d==PILOT_D else 'user supplied bore, not physically verified',
+    audit={'part':PART,'design_bore_mm':d, 'fit_status':'drill-to-fit pilot' if d==PILOT_D else 'trial bore, not physically verified',
            'plate_thickness_mm':LID_T,'tool_access_d_lid_off_mm':NUT_TOOL_D,'installed_nut_witness_d_mm':NUT_INSTALLED_D,'conservative_wiring_depth_mm':WIRE_DEPTH,
            'envelope_floor_margin_mm':Z-WIRE_DEPTH-P['floor_z'],'modules':[]}
     for m in M:
         if args.only and args.only!=m['id']: continue
-        s=shell(m); old=lid(m); l=lid(m,d)
+        s=shell(m); old=lid(m,LEGACY_BORE); l=lid(m,d)
         count=check_ports(m,s,l,old,d)
         # End-of-range witness: CAD retains top seat and clearances even at max opening.
         if d!=SIZES[-1]:
             check_ports(m,s,lid(m,SIZES[-1]),old,SIZES[-1])
-        save(l,out/(m['id']+'_lid'),-LOW)
+        save(l,out/(m['id']+'_lid'),-l.BoundingBox().zmin)
         if m['id']=='resistor_1k':
             save(s,out/'resistor_1k_unchanged_shell')
         audit['modules'].append({'id':m['id'],'jack_count':count,'jack_centers_mm':jack_positions(m)})

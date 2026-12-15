@@ -1,9 +1,13 @@
-# Complete 19-tile layout preview
+# Complete 19-tile layout
 
-The enclosed mesh input snapshot contains the 38 enclosure STLs from the two released Circuit Lab ZIPs (9 original + 10 expansion). All enclosures are placed on a real 42 mm center grid. The layout uses 22 cells of a 6 × 4 arrangement. The original CAD and the Dahszhi fit-option code are in the Git history. The preview does not change any print geometry. The display mesh snapshots are not a substitute for the fit-option lid files.
+The original layout illustration shows a battery, switch, 1 kΩ resistor and red LED loop across the front. It uses 22 cells of a 6 × 4 grid. The illustration predates the new bore and uses simplified socket geometry. See the mounted STEP files for fit checks.
 
-Reproduce with Blender 4.3.2:
+![Original 19-tile layout](images/tiles.png)
 
-    blender -b --python-exit-code 1 --python preview_full.py -- display-meshes output
+Generate a fresh layout from the current meshes with Blender 4.3.2 after running the full CAD build.
 
-Pass `--draft` after the output directory for a fast check. The connector exteriors and cable routing are illustrative: the black jack head uses the listed 8.6 mm outside diameter; detailed heights/geometry, exposed assembly, and cable lengths are not physical fit data. The temporary four leads illustrate a battery → switch → 1 kΩ → red LED → battery loop. The tile bodies are the released geometry; the unchanged visible top surface does not document the new mounting hole. For the hardware fit procedure see DAHSZHI.md in the source bundle.
+```sh
+blender -b --python-exit-code 1 --python preview_full.py -- exports output
+```
+
+Append `--draft` for a faster preview. The script uses illustrative controls, leads and socket exteriors. The separate mounting detail in README.md was rendered directly from the resistor assembly STEP.

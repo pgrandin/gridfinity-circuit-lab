@@ -1,6 +1,6 @@
 # Expansion 02 · Ten more Gridfinity Circuit Lab modules
 
-The original nine tile designs and the connector standard are unchanged. This pack's exports are just the ten new tiles; the unified source can rebuild all 19. Same stepped Gridfinity feet, 42 mm pitch, Ø8.2 printed panel mounts for Electro-PJP 228-4 **2 mm** banana jacks, and 22 mm between the front pair. Third contacts use the same centerline position defined by the original junction. The selector and knob are 1×2 to give their controls room behind that third terminal. The other eight are 1×1. Twenty-three jacks total for this pack. Hardware illustrated in the preview is approximate.
+These ten tiles use the same 42 mm Gridfinity feet and 22 mm front socket spacing as the first nine. The updated covers use the Dahszhi 2 mm sockets and the same trial Ø6.4 mm mounting hole throughout. Check the gauge in DAHSZHI.md first. Third contacts use the original junction centreline. The selector and knob occupy 1×2 tiles. The other eight occupy 1×1. This pack takes 23 sockets.
 
 ## Populate the enclosures
 

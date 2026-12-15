@@ -1,15 +1,33 @@
-# Dahszhi 2 mm female jack lid option
-For Amazon B0CTKCQX5J with CZJZDZ J70001 leads. Use only with the existing protected low-voltage battery tile. This option does not change the circuit wiring, jack positions, shell, screws, or existing 42 mm Gridfinity geometry. The two front ports remain 22 mm apart. All dimensions below are mm.
+# Fitting the Dahszhi sockets
 
-**Start with the fit gauge, not the batch.** The seller's [indexed listing](https://www.findthisbest.com/brand/288456-dahszhi) gives a 2 mm mating contact and approximately 23 × 8.6 overall, but no mounting shank diameter, usable clamping length, or mating recess depth. 8.6 is not a drill diameter. The previous Electro-PJP lid has an 8.2 round hole, so its ability to retain a Dahszhi jack is unproven. These files do not claim a verified physical fit.
+![Outside and inside of the resistor cover with both sockets fitted](images/mount.jpg)
 
-1. Print `Dahszhi_fit_gauge_3p8_to_7p2.stl` in the same material, orientation and settings as the lid (plate flat, labels up, 0.20 layer suggested). All 18 apertures have the same 3.2 panel thickness as the lids. The marks are *CAD* diameters, not caliper readings on a print.
-2. Unpowered: remove the fixing nut. Try the smallest hole that lets the threaded barrel slide through without force. The shoulder must sit flat, and the supplied nut must tighten without bottoming or rocking. Check that both bearing faces cover the hole all around. Don't force the hardware into PLA. If no hole clamps correctly, measure the barrel OD, shoulder bearing OD, nut width and usable clamping length before altering anything. Do not enlarge beyond the last gauge hole.
-3. Build a single 1 kΩ lid with the passing gauge mark and the original shell. Use `python dahszhi.py --only resistor_1k --bore 6.2 --out fit-1k` substituting your actual passing mark. The 6.2 value is an example, not a product specification. Or drill the provided 3.0 pilot lid to the measured clearance size on a backer, off the tile, and deburr. Keep the solder tabs insulated after wiring.
-4. With no battery installed, insert both J70001 leads. The plugs must seat without the molded grips hitting the lid or each other, the jacks must not rotate when leads are pulled, and the tabs and dressed wires must clear the shell and (on the power tile) battery. Check continuity while gently moving each cable and ensure there is no unintended short between jacks on an unwired lid. If insertion is stiff, rocking, intermittent or shallow, stop rather than increasing the hole.
-5. Once the 1 kΩ fit passes, rerun without `--only` to output all 19 thickness-matched lids. Keep using the shell STLs from the earlier package. The pilot 1 kΩ lid is included for the first fit check. No assumptions about the product's voltage rating are made.
+The standard lid takes two sockets on 22 mm centres. Junction, NPN, selector and potentiometer each take a third. All 42 mounts have the same 3.2 mm panel thickness. Reuse the shells and the four M2.5 × 8 countersunk thread-forming screws per tile.
+
+## Print one fit test
+
+1. Print the flat gauge from the first-fit pack, labels up, using the intended lid material and settings. The 18 numbers are CAD diameters in mm. Start at **6.4**.
+2. With the battery removed, take off the slotted nut and washer. Insert the socket from the labelled side. Try adjacent holes until you find the smallest one that admits the barrel freely. Check that the bezel sits flat. Fit the washer and nut from the back. Both bearing surfaces must overlap the hole all around and the nut must engage fully without bottoming out.
+3. Test two sockets in the 1 kΩ lid at that size. Fit the nuts with the lid off, before wiring. Check that both straight 2 mm plugs seat fully and that insertion and removal do not spin or rock either socket. Check the actual tool clearance and the space for insulated solder tabs and dressed wires with the lid closed. Check isolation between unwired sockets and continuity through each plug.
+4. If the mount slips or the thread is too short, stop and measure the hardware. A larger hole will not solve inadequate clamping length. If a different gauge mark fits, regenerate the lids at that mark before printing the batch. Keep the battery disconnected during fitting.
 
 ## Rebuild
-CadQuery 2.7.0; Python 3.12 tested in the build environment. The ordinary `python lab.py` entry point still generates the released Electro-PJP geometry. The separate `dahszhi.py` outputs STEP and STL for the selected option.
 
-CAD checks include the available top seating region at the documented exterior OD, lid/shell/screw-post clearance, a 12 mm diameter × 7 mm tool witness with the lid off and a 10 mm diameter installed nut witness, and an unchanged 30.5 mm back envelope (hardware plus dressed wire). This leaves 4.5 mm to the floor in CAD. Those envelope sizes are design checks, not verified part measurements. No driver or plug fit, torque, manufacturing tolerances, or electrical contact has been tested with the physical hardware.
+Use the Python environment described in README.md. The first two commands make and check the gauge, one standard lid and its shell. The next pair illustrates regenerating all 19 lids if the 6.6 mm gauge position fits better. Use a fresh output directory per size.
+
+```sh
+python dahszhi.py --only resistor_1k --out fit-1k
+python verify_dahszhi.py fit-1k
+python dahszhi.py --bore 6.6 --out fit-6p6
+python verify_dahszhi.py fit-6p6
+```
+
+The optional `--pilot` flag makes a 3 mm locating hole for drilling to fit on a backer. For a complete assembly rebuild at another diameter, set `jack_mount_d` in modules.json. The assembly checks use the nominal socket, so a measured barrel that differs substantially also requires an updated hardware model.
+
+## What the CAD establishes
+
+The listing at https://www.amazon.com/dp/B0CTKCQX5J gives a 2 mm plug size, 23 × 8.6 mm overall dimensions and an approximately 2.6 × 0.6 mm terminal. It does not specify the panel cutout. A comparable 23 mm jack at https://protosupplies.com/product/banana-jack-2mm-low-profile-panel-mount/ uses an M6 nut and a 6.5 mm hole.
+
+The Partarium model uses an estimated Ø6 mm barrel and a **trial Ø6.4 mm hole**, giving 0.2 mm radial clearance, 1.1 mm of radial bezel overlap and 0.9 mm of washer overlap. The assumed 7.5 mm barrel leaves 1.9 mm beyond the 3.2 mm panel, 0.4 mm washer and 2 mm nut. The socket reaches 20 mm below the top face. The wiring allowance extends to 30.5 mm below the face, leaving 4.5 mm above the floor. These are model dimensions. Physical fit, plug insertion, thread engagement and electrical performance still require a sample.
+
+The verification scripts check the mounting lands, the seats on the exported STEP assemblies, Ø12 × 7 mm of tool access behind each detached cover, Ø10 mm of room for the installed nut and wiring, and clearance to the screw bosses, specified control envelopes and battery. They also compare each cover with the original Ø8.2 mm design after restoring the original bore.

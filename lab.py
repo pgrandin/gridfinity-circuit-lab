@@ -45,7 +45,7 @@ def shell(m):
     return s.clean()
 
 def raised(t,size,x,y,z):
-    return cq.Workplane('XY').text(t,size,.47,font='DejaVu Sans',kind='bold',combine=False).val().translate((x,y,z-.08))
+    return cq.Workplane('XY').text(t,size,.47,font='DejaVu Sans',fontPath=str(ROOT/'fonts'/'DejaVuSans-Bold.ttf'),kind='bold',combine=False).val().translate((x,y,z-.08))
 def lid(m, jack_d=None):
     n,h,f=layout(m); w=P['pitch']-P['xy_gap']; t=P['lid_thickness']; z=P['tile_z']
     s=rr(w,h,4,t,z=z-t)
@@ -96,12 +96,23 @@ def coupon():
     """One 1x1 actual-foot test with the exact same front two jack centers."""
     return lid(M[3]),shell(M[3])
 
+def mounted_tile(m, body, cover, socket):
+    tile = cq.Assembly(name=m['id'])
+    tile.add(body, name='shell', color=cq.Color(.22, .27, .31))
+    tile.add(cover, name='lid', color=cq.Color(.57, .68, .75))
+    for port, (x, y) in zip(m['ports'], jack_positions(m)):
+        # Partarium socket.panel sits at the underside of the bezel, +Z outward.
+        tile.add(socket, name='jack_' + port, loc=cq.Location((x, y, P['tile_z'])))
+    return tile
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out',type=Path,default=Path('exports'))
     p.add_argument('--only',choices=[m['id'] for m in M])
     p.add_argument('--wave',type=int,choices=(1,2),help='Keep only one family wave')
     args=p.parse_args(); d=args.out; d.mkdir(parents=True,exist_ok=True)
+    socket = cq.Assembly.importStep(str(ROOT/'hardware'/'dahszhi-2mm.step'))
     report=[]
     for m in M:
         if args.only and m['id']!=args.only: continue
@@ -111,8 +122,9 @@ def main():
         assert abs(s.intersect(l).Volume())<.001,m['id']
         for obj,suffix in [(s,'shell'),(l,'lid')]:
             cq.exporters.export(obj,str(d/f"{m['id']}_{suffix}.step"))
-            printable=obj if suffix=='shell' else obj.translate((0,0,-(P['tile_z']-P['lid_thickness'])))
+            printable=obj if suffix=='shell' else obj.translate((0,0,-obj.BoundingBox().zmin))
             cq.exporters.export(printable,str(d/f"{m['id']}_{suffix}.stl"),tolerance=.08,angularTolerance=.12)
+        mounted_tile(m, s, l, socket).export(str(d/f"{m['id']}_assembly.step"))
         b=s.BoundingBox()
         report.append({'id':m['id'],'footprint_mm':[round(b.xlen,3),round(b.ylen,3)],'enclosure_top_z_mm':P['tile_z'],'port_xy_mm':jack_positions(m),'shell_lid_overlap_mm3':0,'jack_terminal_bottom_clearance_budget_mm':round(P['tile_z']-P['jack_below_top_budget']-P['floor_z'],2)})
     (d/'cad-checks.json').write_text(json.dumps(report,indent=2)+'\n')

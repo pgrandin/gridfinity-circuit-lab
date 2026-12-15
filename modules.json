@@ -30,8 +30,8 @@
     "shell_wall": 2.4,
     "jack_pitch": 22,
     "jack_y_from_front_cell_center": -10,
-    "jack_mount_d": 8.2,
-    "jack_head_d": 10,
+    "jack_mount_d": 6.4,
+    "jack_head_d": 8.6,
     "jack_nut_d": 10,
     "jack_below_top_budget": 30.5,
     "lid_screw_clearance_d": 2.8,
@@ -48,7 +48,12 @@
       ],
       "kind": "power",
       "hole": 6.5,
-      "circuit": "B1+ -> SW1 -> R1 330R 1W -> R2 330R 1W -> +; B1- -> -"
+      "circuit": "B1+ -> SW1 -> R1 330R 1W -> R2 330R 1W -> +; B1- -> -",
+      "control_envelope": [
+        16,
+        12,
+        12
+      ]
     },
     {
       "id": "switch",
@@ -59,7 +64,12 @@
       ],
       "kind": "toggle",
       "hole": 6.5,
-      "circuit": "A -> maintained SPST -> B"
+      "circuit": "A -> maintained SPST -> B",
+      "control_envelope": [
+        16,
+        12,
+        12
+      ]
     },
     {
       "id": "button",
@@ -70,7 +80,12 @@
       ],
       "kind": "button",
       "hole": 12.2,
-      "circuit": "A -> normally open momentary SPST -> B"
+      "circuit": "A -> normally open momentary SPST -> B",
+      "control_envelope": [
+        15,
+        15,
+        22
+      ]
     },
     {
       "id": "resistor_1k",

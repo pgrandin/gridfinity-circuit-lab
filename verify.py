@@ -3,7 +3,7 @@ import json, math, struct, sys
 from collections import Counter
 from pathlib import Path
 import cadquery as cq
-from lab import M,P,box,cylinder,jack_positions,layout,lid
+from lab import M,P,box,cylinder,jack_positions,layout,lid,screw_positions
 from dahszhi import check_ports, LEGACY_BORE
 out=Path(sys.argv[1]); Z=P['tile_z']
 def shape(path):
@@ -18,6 +18,36 @@ def closed_stl(path):
         for j in range(3): c[tuple(sorted((pts[j],pts[(j+1)%3])))]+=1
     assert set(c.values())=={2},(path,Counter(c.values()))
     return n
+def verify_markings(m, cover):
+    # Check the embossed faces on the exported part, including the extra
+    # space taken by a button rim, knob or switch nut above its cutout.
+    top = Z + .39
+    assert abs(cover.BoundingBox().zmax - top) < .001
+    faces = [face for face in cover.Faces() if face.BoundingBox().zmin > top-.001]
+    count = len(''.join(m['label'].split())) + sum(map(len, m['ports']))
+    count += {'power': 6, 'selector': 2, 'pot': 2, 'capacitor': 2,
+              'npn': 1, 'resistor': 1, 'diode': 1}.get(m['kind'], 0)
+    assert len(faces) == count, (m['id'], 'missing or joined markings', len(faces), count)
+
+    _, length, _ = layout(m)
+    limits = [(x,y,2.75) for x,y in screw_positions(m)]
+    limits += [(x,y,P['jack_head_d']/2) for x,y in jack_positions(m)]
+    if 'hole' in m or m['kind'] == 'piezo':
+        trim = {'toggle': 4.7, 'power': 4.7, 'selector': 4.7,
+                'button': 7.4, 'pot': 7.5, 'piezo': 3.9}
+        cy = m.get('control_y', 16 if m.get('rows', 1)==2 else 7)
+        limits.append((0, cy, max(trim.get(m['kind'], 0), m.get('hole', 0)/2)))
+
+    for face in faces:
+        b = face.BoundingBox()
+        assert max(abs(b.xmin), abs(b.xmax)) <= (P['pitch']-P['xy_gap'])/2 - 1
+        assert max(abs(b.ymin), abs(b.ymax)) <= length/2 - 1
+        for x,y,r in limits:
+            dx = max(0, b.xmin-x, x-b.xmax)
+            dy = max(0, b.ymin-y, y-b.ymax)
+            assert math.hypot(dx, dy) >= r+1, (m['id'], 'mark near hardware', x, y)
+
+
 def verify_assembly(path, m, body, cover):
     # STEP readers may rename repeated leaves. Check each jack by its parent port.
     groups = {'jack_' + port: [] for port in m['ports']}
@@ -47,6 +77,7 @@ for m in M:
     s,l=[shape(out/f'{key}_{t}.step') for t in ('shell','lid')]
     assert all(a.isValid() and len(a.Solids())==1 for a in (s,l))
     assert s.intersect(l).Volume()<.001
+    verify_markings(m, l)
     check_ports(m, s, l, lid(m, LEGACY_BORE), P['jack_mount_d'])
     verify_assembly(out/f'{key}_assembly.step', m, s, l)
     positions=jack_positions(m)

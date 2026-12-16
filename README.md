@@ -2,7 +2,7 @@
 
 Editable CadQuery enclosure family for 19 beginner circuit modules. Battery-only prototype for adult assembly and supervised use. No mains, USB, wall supply, or bench supply. Not a certified toy or electrical enclosure.
 
-![Gridfinity Circuit Lab layout with illustrative leads and controls](images/tiles.png)
+![Raised lettering, terminal labels and schematic symbols on all 19 covers](images/covers.png)
 
 ## Build a first tile
 
@@ -11,6 +11,16 @@ Download the first-fit pack or the complete STEP and STL set at https://github.c
 Start with the **3.2 mm fit gauge**. The Ø6.4 mm holes in the new lids are a trial size for the Dahszhi B0CTKCQX5J socket. Confirm the fit on the gauge, then try the 1 kΩ cover with two sockets before printing more. See DAHSZHI.md for the mounting procedure and how to regenerate the lids at another size.
 
 ![Actual STEP model of the 1 kΩ lid and two sockets](images/mount.jpg)
+
+## Print the 1 kΩ cover in two colours
+
+The value is now 5.2 mm tall, up from 1.9 mm. The A and B labels are 3.8 mm tall. The resistor symbol spans 27 mm with 1 mm strokes. All 19 covers keep the same 0.39 mm of relief and the existing mounting geometry.
+
+![Previous and enlarged markings on the same resistor cover](images/resistor-comparison.jpg)
+
+Print the flat 1 kΩ cover face up. The release includes a PrusaSlicer 3MF with a black filament change at Z 3.4 mm. Choose your printer and PLA profile, then use 0.20 mm for both the first layer and subsequent layers. On an i3 MK3 with a 0.4 mm nozzle, four perimeters and 25% infill, the slice has 18 layers. The base ends at layer 16 (3.2 mm). Check that the preview shows one M600 before layer 17, then swap to black at the prompt for the last two layers.
+
+If the layer height or orientation changes, place the swap at the first layer showing only the raised markings. The piezo cover has a ring underneath and needs its own slice.
 
 ## Reuse research
 
@@ -23,7 +33,7 @@ Mm; +Y is rear; Z=0 at foot bottom; each tile centered on its full body. The [st
 
 - Front A/B or +/− centers are X=−11/+11, Y=−10 from the front cell center, 22 mm apart; on the power tile absolute Y=−31. The junction adds C at X=0, Y=+11 from the front cell center. All have the same mounting face Z42.
 - Black 2 mm panel socket https://www.amazon.com/dp/B0CTKCQX5J with a solder tab and slotted nut. The 19 tiles require 42 sockets and 76 lid screws. The original Ø8.2 mm Electro-PJP holes have been replaced across both packs. Keep the existing shells.
-- Lid fasteners use four M2.5×8 countersunk thread-forming screws for plastic; sample the Ø2.05 pilot first and adjust for the screw/print. Orient shell base-down and lid underside-down; suggested 0.2 mm layers, four perimeters. The piezo lid has a projecting underside ring and needs support under the plate when printed labels up. Gray PLA or PETG; no slicer validation. Hold the tile when unplugging until a physical check shows that it won't lift. Don't put loose magnets inside.
+- Lid fasteners use four M2.5×8 countersunk thread-forming screws for plastic; sample the Ø2.05 pilot first and adjust for the screw/print. Orient shell base-down and lid underside-down; suggested 0.2 mm layers, four perimeters. The piezo lid has a projecting underside ring and needs support under the plate when printed labels up. Use a light base colour for contrast with black lettering. Hold the tile when unplugging until a physical check shows that it won't lift. Don't put loose magnets inside.
 - Toggle and power switch: 1/4-inch-class threaded toggle, SPST or COM/NO of SPDT, ≥12 VDC / 100 mA, body ≤16×12 and ≤12 mm below panel. Button: 12 mm threaded non-latching NO switch, ≥12 VDC / 100 mA, body ≤15 mm diameter and ≤22 mm below panel. Confirm your exact actuators and anti-rotation needs; these are prototype holes. Red LED opening 5.2 mm: retain a nominal 5 mm LED with a compatible clip/bracket behind lid; test the clip rather than relying on a tight hole.
 - Battery fits flat with snap end to rear, model-gauged at 48.5×26.5×17.5 mm per [Energizer 522](https://energizer.com/lat/puerto-rico/wp-content/uploads/sites/15/2024/05/522_9V.pdf). 11 mm nominal to rear inner wall from gauge at centerline, before snap wiring. The low rails are guides, not retention. Use a nonconductive strap/foam and confirm the covered snap and bend. Adult replacement via lid. Keep insulated joints, limiting resistors and battery separated and mechanically secured. The kit is not evaluated for unattended use or fault testing by children.
 

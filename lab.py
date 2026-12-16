@@ -1,6 +1,6 @@
 """Generate the Gridfinity beginner lab. Units: mm; +Y is the rear."""
 from pathlib import Path
-import argparse, json
+import argparse, json, math
 import cadquery as cq
 ROOT=Path(__file__).resolve().parent
 CFG=json.loads((ROOT/'modules.json').read_text())
@@ -44,8 +44,100 @@ def shell(m):
         s=s.fuse(box(29,2,4,0,-22.2,floor))
     return s.clean()
 
+# Keep the existing colour boundary at the top of the panel. The shallow
+# overlap is buried in the lid, leaving 0.39 mm (two 0.20 mm layers) visible.
+EMBED = .08
+RELIEF = .39 + EMBED
+
+
 def raised(t,size,x,y,z):
-    return cq.Workplane('XY').text(t,size,.47,font='DejaVu Sans',fontPath=str(ROOT/'fonts'/'DejaVuSans-Bold.ttf'),kind='bold',combine=False).val().translate((x,y,z-.08))
+    return cq.Workplane('XY').text(t,size,RELIEF,font='DejaVu Sans',fontPath=str(ROOT/'fonts'/'DejaVuSans-Bold.ttf'),kind='bold',combine=False).val().translate((x,y,z-EMBED))
+
+# Font sizes and centres in mm. Keep the text between the countersinks on
+# short tiles and clear of the controls on the three double-length tiles.
+TITLE_LAYOUT = {
+    'power_9v': (5.2, 32.0),
+    'switch': (5.1, 15.8),
+    'button': (4.6, 17.3),
+    'button_nc': (4.0, -3.0),
+    'led_red': (4.8, 15.6),
+    'led_green': (3.5, 15.6),
+    'diode': (6.0, 15.6),
+    'capacitor': (5.9, 15.6),
+    'capacitor_1uf': (4.4, 15.6),
+    'junction': (3.8, 17.7),
+    'pot_10k': (5.3, 32),
+    'selector': (5.6, 32),
+    'transistor_npn': (3.0, -17.4),
+    'piezo': (3.25, 15.8),
+}
+
+
+def legend(text, size, x, y, z):
+    # Centre the raised outlines, including descenders.
+    if text in ('+', '-'):
+        bar = box(4.4, 1, RELIEF, x, y, z-EMBED)
+        return bar if text == '-' else bar.fuse(box(1, 4.4, RELIEF, x, y, z-EMBED))
+    letters = raised(text, size, 0, 0, z)
+    # Allow an extra nozzle width between glyphs, especially the k and Ω.
+    # The current labels have one connected outline per non-space character.
+    glyphs = sorted(letters.Solids(), key=lambda g: g.BoundingBox().xmin)
+    letters = cq.Compound.makeCompound([g.translate((i*.4, 0, 0))
+                                       for i, g in enumerate(glyphs)])
+    centre = letters.BoundingBox().center
+    return letters.translate((x-centre.x, y-centre.y, 0))
+
+
+def markings(m):
+    key, kind, z = m['id'], m['kind'], P['tile_z']
+    if kind == 'photo':
+        for word, y in zip(m['label'].split(), (17.3, 12.6), strict=True):
+            yield legend(word, 4.6, 0, y, z)
+    else:
+        if kind == 'resistor':
+            size, y = (6.4 if key == 'resistor_100k' else 6.8), 15.6
+        else:
+            size, y = TITLE_LAYOUT[key]
+        yield legend(m['label'], size, 0, y, z)
+
+    for port, (x, y) in zip(m['ports'], jack_positions(m)):
+        # On the NC button the long title occupies the strip above the jacks.
+        if key == 'button_nc':
+            yield legend(port, 4.4, x*.95, y-7.5, z)
+        elif x == 0:
+            yield legend(port, 5.2, x, y-8.4, z)
+        else:
+            yield legend(port, 5.2, x, y+(7.4 if kind == 'npn' else 8.8), z)
+    if kind == 'power':
+        yield legend('OFF / ON', 4.3, 0, 24.7, z)
+    if kind in ('pot', 'selector'):
+        for letter, x in [('L', -9), ('R', 9)]:
+            yield legend(letter, 4.6, x, 25, z)
+
+    # Wider schematic strokes survive a 0.4 mm nozzle and two colour layers.
+    if kind == 'resistor':
+        yield box(16, 8, RELIEF, 0, 7, z-EMBED).cut(box(14, 6, 1, 0, 7, z-.2))
+        for x in (-10.5, 10.5):
+            yield box(6, 1, RELIEF, x, 7, z-EMBED)
+    elif kind == 'diode':
+        yield box(27, 1, RELIEF, 0, 7, z-EMBED).cut(box(8, 2, 1, 0, 7, z-.2))
+        yield box(1, 8, RELIEF, 4, 7, z-EMBED)
+        yield (cq.Workplane('XY').polyline([(-4.5, 3), (-4.5, 11), (4.5, 7)])
+               .close().extrude(RELIEF).val().translate((0, 0, z-EMBED)))
+    elif kind == 'capacitor':
+        for sign in (-1, 1):
+            yield box(11, 1, RELIEF, sign*8, 7, z-EMBED)
+            yield box(1, 8, RELIEF, sign*2.5, 7, z-EMBED)
+    elif kind == 'npn':
+        for x1, y1, x2, y2 in [
+            (6, 7, 10, 7), (10, 2, 10, 12), (10, 11, 16, 12.5),
+            (10, 4, 16, 1), (16, 1, 14.5, 4.5), (16, 1, 12, 1),
+        ]:
+            stroke = box(math.hypot(x2-x1, y2-y1)+.4, 1, RELIEF, z=z-EMBED)
+            angle = math.degrees(math.atan2(y2-y1, x2-x1))
+            yield stroke.rotate((0,0,0), (0,0,1), angle).translate(((x1+x2)/2, (y1+y2)/2, 0))
+
+
 def lid(m, jack_d=None):
     n,h,f=layout(m); w=P['pitch']-P['xy_gap']; t=P['lid_thickness']; z=P['tile_z']
     s=rr(w,h,4,t,z=z-t)
@@ -65,32 +157,7 @@ def lid(m, jack_d=None):
             s=s.cut(cylinder(1.8,t+2,x,cy+dy,z-t-1))
         ring=cylinder(17.5,3.3,0,cy,z-t-3.15).cut(cylinder(14.5,4,0,cy,z-t-3.2))
         s=s.fuse(ring)
-    s=s.fuse(raised(m['label'],2.9 if n==2 else 2.55,0,31 if n==2 else 18 if m["kind"]=="junction" else -16 if m["kind"]=="npn" else 16,z))
-    for l,(x,y) in zip(m['ports'],jack_positions(m)):
-        s=s.fuse(raised(l,2.45,x,(y+9 if l!='C' else y-7) if m.get('wave',1)==1 else (y+9 if x!=0 else y-7),z))
-    if m['kind']=='power':
-        s=s.fuse(raised('OFF / ON',2.5,0,24,z))
-    if m['kind'] in ('pot','selector'):
-        s=s.fuse(raised('L     R',2.65,0,24,z))
-    # Printed symbols: physical controls and the LED occupy the symbol zone.
-    k=m['kind']
-    if k in ('resistor','diode','capacitor','npn'):
-        zz=z-.08
-        def seg(x1,y1,x2,y2,w=.65):
-            import math
-            b=box(math.hypot(x2-x1,y2-y1)+.30,w,.47,0,0,zz)
-            return b.rotate((0,0,0),(0,0,1),math.degrees(math.atan2(y2-y1,x2-x1))).translate(((x1+x2)/2,(y1+y2)/2,0))
-        if k=='resistor':
-            pts=[(-9,7),(-6,7),(-6,9.5),(6,9.5),(6,4.5),(-6,4.5),(-6,7)]
-            lines=list(zip(pts,pts[1:]))+[((6,7),(9,7))]
-        elif k=='diode':
-            lines=[((-9,7),(-3,7)),((-3,4),(-3,10)),((-3,10),(3,7)),((3,7),(-3,4)),((3,4),(3,10)),((3,7),(9,7))]
-        elif k=='npn':
-            lines=[((8,8),(11,8)),((11,4),(11,12)),((11,11),(16,14)),((11,5),(16,2)),((16,2),(15,5)),((16,2),(13,2))]
-        else:
-            lines=[((-9,7),(-2,7)),((2,7),(9,7)),((-2,3.5),(-2,10.5)),((2,3.5),(2,10.5))]
-        for a,b in lines: s=s.fuse(seg(*a,*b))
-    return s.clean()
+    return s.fuse(*markings(m)).clean()
 
 def coupon():
     """One 1x1 actual-foot test with the exact same front two jack centers."""

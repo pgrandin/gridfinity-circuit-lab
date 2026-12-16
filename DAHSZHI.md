@@ -13,7 +13,7 @@ The standard lid takes two sockets on 22 mm centres. Junction, NPN, selector and
 
 The standard files use 6.4 mm. The alternate STL pack includes all 19 covers at 6.0, 6.2 and 6.6 mm. Each folder name is a gauge mark. The 6.0 mm set has zero clearance for the nominal Ø6 mm model. Use it only if the real shank passes through the printed 6.0 mm gauge hole freely and the nut clamps correctly.
 
-https://github.com/pgrandin/gridfinity-circuit-lab/releases/tag/v0.2.0
+https://github.com/pgrandin/gridfinity-circuit-lab/releases/latest
 
 ## Rebuild
 

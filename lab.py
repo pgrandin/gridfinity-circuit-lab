@@ -31,12 +31,11 @@ def jack_positions(m):
 # out of the box. The origin is the pitch line, halfway across the seam.
 SLOT_DEPTH = 3.15
 LIP = 1.40
-MOUTH = 5.2
+MOUTH = 6.8
 HEAD = 10.8
 BACK = 1.25
 SIDE = 1.4
 KEY_FITS = {'snug': .15, 'standard': .20, 'loose': .25}
-KEY_END_PLAY = .4
 
 
 def joint_sites(m):
@@ -55,61 +54,101 @@ def at_site(part, site):
     return part.rotate((0,0,0), (0,0,1), angle).translate((x,y,0))
 
 
+# All slot dimensions use assembled coordinates. X is normal to the seam,
+# Y runs along the seam and Z starts at the underside of a Gridfinity foot.
+KEY_BOTTOM = 5.4       # clear of the divider even on a 5 mm grid
+KEY_TOP = 38.6
+STOP = 10.4
+HOOK = 4.15
+HOOK_END = 11.4
+ARM_INSIDE = 1.60
+ARM_OUTSIDE = 3.10
+ROOT_Z = 32.0
+RELEASE = 1.42         # inward travel per tab at its end
+
+
 def joint_wall():
-    # Continuous material behind the slot isolates the wiring. Build from
-    # the floor up so the T section needs no overhangs or internal supports.
-    z = P['floor_z']
-    h = P['tile_z'] - P['lid_thickness'] - z
+    # The rib stays above the floor. Only the recessed track continues
+    # through the foot. The track opens downwards, clear of the wiring.
+    z, top = P['floor_z'], P['tile_z'] - P['lid_thickness']
     gap = P['xy_gap']/2
     depth = SLOT_DEPTH + BACK
-    rib = box(depth, HEAD+2*SIDE, h, -gap-depth/2, 0, z)
-    pocket = box(SLOT_DEPTH-LIP, HEAD, h+1, -gap-(SLOT_DEPTH+LIP)/2, 0, z)
-    mouth = box(LIP+1, MOUTH, h+1, -gap-(LIP-1)/2, 0, z)
-    return rib, pocket.fuse(mouth).clean()
+    rib = box(depth, HEAD+2*SIDE, top-z, -gap-depth/2, 0, z)
+    pocket = box(SLOT_DEPTH-LIP, HEAD, top+2, -gap-(SLOT_DEPTH+LIP)/2, 0, -1)
+    def throat(width, low, high):
+        return box(LIP+1, width, high-low, -gap-(LIP-1)/2, 0, low)
+    # Access for narrow pliers, then a solid retaining ledge and the
+    # relief where the two barbs spring out behind both walls.
+    mouth = throat(MOUTH, -1, top+1)
+    access = throat(HEAD, -1, 8.0)
+    catch = throat(9.2, STOP, 14.0)
+    return rib, pocket.fuse(mouth, access, catch).clean()
 
 
 def joint_key(fit='standard'):
-    # Upright at print Z=0. Slide down to the floor stop before fitting
-    # the lids. Offset each mating face independently for printer tuning.
+    """Closed nose on the print bed, split tabs pointing up."""
     c = KEY_FITS[fit]
     gap = P['xy_gap']/2
-    h = P['tile_z'] - P['lid_thickness'] - P['floor_z'] - KEY_END_PLAY
     outer, inner = gap+SLOT_DEPTH-c, gap+LIP+c
     end, waist = HEAD/2-c, MOUTH/2-c
-    pts = [(-outer,-end), (-inner,-end), (-inner,-waist), (inner,-waist),
-           (inner,-end), (outer,-end), (outer,end), (inner,end),
-           (inner,waist), (-inner,waist), (-inner,end), (-outer,end)]
-    key = cq.Workplane('XY').polyline(pts).close().extrude(h)
-    # Lead-in at the bed end, and a blind pilot for a spare lid screw
-    # used as a pull handle when both covers are off.
-    key = key.faces('<Z').edges().chamfer(.35).val()
-    return key.cut(cylinder(P['lid_screw_pilot_d'], 9, 0, 0, h-8)).clean()
+    # Build in the installed position first. Wings above and below the
+    # flexible section keep both boxes engaged even under a tipping load.
+    def profile(points, xmin=-outer, xmax=outer):
+        return (cq.Workplane('YZ', origin=(xmin,0,0)).polyline(points)
+                .close().extrude(xmax-xmin).val())
+    front = profile([(0,KEY_TOP), (waist,KEY_TOP), (waist,ROOT_Z+2),
+                   (ARM_OUTSIDE,ROOT_Z), (ARM_OUTSIDE,HOOK_END+1.2),
+                   (HOOK,HOOK_END), (HOOK,STOP+.3), (ARM_OUTSIDE,STOP+.3),
+                   (ARM_OUTSIDE,7.1), (3.85,6.2), (3.85,KEY_BOTTOM),
+                   (0,KEY_BOTTOM)])
+    for x0,x1 in ((-outer,-inner),(inner,outer)):
+        nose = profile([(2,KEY_TOP),(end,KEY_TOP),(end,ROOT_Z+2),
+                        (ARM_OUTSIDE,ROOT_Z),(2,ROOT_Z)],x0,x1)
+        toe = profile([(2,8.4),(end,8.4),(end,13.0),
+                       (ARM_OUTSIDE,15.4),(2,15.4)],x0,x1)
+        front = front.fuse(nose,toe)
+    blank = front.fuse(front.mirror('XZ')).clean()
+    # Round the end of the split to avoid a sharp notch at the flexure.
+    split = box(10,2*ARM_INSIDE,ROOT_Z,0,0,0)
+    radius = cq.Solid.makeCylinder(ARM_INSIDE,10,(-5,0,ROOT_Z),(1,0,0))
+    clip = blank.cut(split.fuse(radius)).clean()
+    clip = clip.rotate((0,0,0),(1,0,0),180).translate((0,0,KEY_TOP))
+    return cq.Workplane(obj=clip).faces('<Z').edges().chamfer(.35).val()
+
+
+def installed_key(printed):
+    return printed.rotate((0,0,0),(1,0,0),180).translate((0,0,KEY_TOP))
+
+
+def joint_sample():
+    # The full-length latch needs the real insertion depth and a fixed
+    # ceiling in place of the lid. Two touching pads set the 0.5 mm seam.
+    _, slot = joint_wall()
+    top = P['tile_z']-P['lid_thickness']
+    depth = SLOT_DEPTH + BACK
+    pad_width = depth + P['xy_gap']/2
+    stock = box(depth,20,top,-(P['xy_gap']+depth)/2,0,0)
+    pad = box(pad_width,20,2,-pad_width/2,0,0)
+    roof = box(12,20,1.6,-6-P['xy_gap']/2,0,top)
+    return stock.fuse(pad).cut(slot).fuse(roof).clean()
 
 
 def export_joints(d):
+    parts = {}
     for fit in KEY_FITS:
         key = joint_key(fit)
+        parts[fit] = key
         assert key.isValid() and len(key.Solids()) == 1
         for ext in ('stl','step'):
             cq.exporters.export(key, str(d/f'key_{fit}.{ext}'), angularTolerance=.12)
-    # Short samples of the same five profiles for calibration. Touching
-    # the two pad edges sets the same seam as a 42 mm grid.
-    rib, slot = joint_wall()
-    height = P['tile_z'] - P['lid_thickness'] - P['floor_z']
-    wall = P['shell_wall']
-    stock = box(wall, 20, height, -(P['xy_gap']+wall)/2, 0, P['floor_z'])
-    sample = stock.fuse(rib).cut(slot).translate((0,0,2-P['floor_z']))
-    pad = box(12, 20, 2, -6, 0, 0)
-    pad = cq.Workplane(obj=pad).faces('<Z').edges().chamfer(.35).val()
-    sample = sample.fuse(pad).clean()
-    sample = sample.intersect(box(40,40,10))
-    pieces = [sample.translate((-4,0,0)),
-              sample.rotate((0,0,0),(0,0,1),180).translate((4,0,0))]
-    for fit, x in zip(KEY_FITS, (-14,0,14), strict=True):
-        stub = joint_key(fit).intersect(box(20,20,10))
-        pieces.append(stub.translate((x,-22,0)))
+    sample = joint_sample()
+    # Stand samples on their roofs. The entrances then face up.
+    sample = sample.rotate((0,0,0),(1,0,0),180).translate((0,0,P['tile_z']-P['lid_thickness']+1.6))
+    pieces = [sample.translate((-5,0,0)),
+              sample.rotate((0,0,0),(0,0,1),180).translate((5,0,0)),
+              parts['standard'].translate((0,-23,0))]
     plate = cq.Compound.makeCompound(pieces)
-    assert plate.isValid() and len(plate.Solids()) == 5
+    assert plate.isValid() and len(plate.Solids()) == 3
     cq.exporters.export(plate, str(d/'joint_fit_plate.stl'), angularTolerance=.12)
 
 

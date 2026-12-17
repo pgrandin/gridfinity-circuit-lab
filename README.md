@@ -8,7 +8,7 @@ Editable CadQuery enclosure family for 19 beginner circuit modules. Battery-only
 
 ![Three vertical keys joining the battery, resistor and LED tiles on a 2 × 2 grid](images/interlock.jpg)
 
-Slide a key down each shared cell edge before screwing on the lids. All 19 shells now have recessed slots. The existing lids and Gridfinity feet are unchanged. See INTERLOCK.md for the fit test, key sizes and assembly sequence.
+Leave both lids screwed on. Lift the boxes off the grid and insert the solid end of a split key through the underside of each shared edge. Pinch the tabs with fine needle-nose pliers to pull it out. All 19 lids are unchanged. The v0.5 shells have underside entry slots and need the new keys. See INTERLOCK.md for the fit test, key sizes and assembly sequence.
 
 ## Build a first tile
 

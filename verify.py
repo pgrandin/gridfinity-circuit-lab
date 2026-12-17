@@ -4,6 +4,7 @@ from collections import Counter
 from pathlib import Path
 import cadquery as cq
 from lab import M,P,box,cylinder,jack_positions,layout,lid,screw_positions
+from lab import KEY_FITS, KEY_END_PLAY, joint_sites, at_site
 from dahszhi import check_ports, LEGACY_BORE
 out=Path(sys.argv[1]); Z=P['tile_z']
 def shape(path):
@@ -69,6 +70,65 @@ def verify_assembly(path, m, body, cover):
                 [cq.Wire.makeCircle(P['jack_mount_d']/2, (x,y,z), (0,0,1))])
             assert abs(socket.intersect(bearing).Area()-bearing.Area()) < .001, (path, port, z)
 
+def key_checks():
+    closed_stl(out/'joint_fit_plate.stl')
+    keys = {}
+    for fit in KEY_FITS:
+        closed_stl(out/f'key_{fit}.stl')
+        key = shape(out/f'key_{fit}.step')
+        assert key.isValid() and len(key.Solids()) == 1
+        b = key.BoundingBox()
+        assert abs(b.zmin) < .001
+        assert abs(Z-P['lid_thickness']-P['floor_z']-b.zmax-KEY_END_PLAY) < .001
+        keys[fit] = key
+    return keys
+
+
+def check_joint(m, body, cover, keys):
+    # Sweep the largest key outline straight down the open channel. The
+    # chamfer and extraction pilot only remove material from that prism.
+    floor = P['floor_z']
+    biggest = keys[min(KEY_FITS, key=KEY_FITS.get)]
+    top = max(biggest.Faces(), key=lambda f: f.Center().z)
+    outline = top.outerWire().translate((0,0,floor-top.Center().z))
+    sweep = cq.Solid.extrudeLinear(outline, [], (0,0,Z))
+    smallest = keys[max(KEY_FITS, key=KEY_FITS.get)].translate((0,0,floor))
+    sites = list(joint_sites(m))
+    assert len(sites) == 2*layout(m)[0] + 2
+    for site in sites:
+        label = (m['id'], site)
+        assert body.intersect(at_site(sweep, site)).Volume() < .001, label
+        key = at_site(smallest, site)
+        assert abs(cover.distance(key)-KEY_END_PLAY) < .001, label
+        # Smallest key must still bear on both end stops and the lips.
+        assert body.intersect(key.translate((0,0,-.2))).Volume() > 1, label
+        assert cover.intersect(key.translate((0,0,KEY_END_PLAY+.2))).Volume() > 1, label
+        for offset in ((.6,0,0), (0,.6,0), (0,-.6,0)):
+            moved = at_site(smallest.translate(offset), site)
+            assert body.intersect(moved).Volume() > 1, (label, offset)
+    return len(sites)
+
+
+def verify_block():
+    # One 1x2 and two 1x1s fill a 2x2 grid. Close the loop with three
+    # keys, including a transverse key between the two smaller boxes.
+    p = P['pitch']/2
+    demo = cq.Assembly(name='circuit_block')
+    obstacles = []
+    for name,x,y in [('power_9v',-p,0), ('resistor_1k',p,-p), ('led_red',p,p)]:
+        tile = cq.Assembly.importStep(str(out/f'{name}_assembly.step'))
+        demo.add(tile, name=name, loc=cq.Location((x,y,0)))
+        obstacles.extend(shape(out/f'{name}_{part}.step').translate((x,y,0))
+                         for part in ('shell','lid'))
+    for i,site in enumerate([(0,-p,0), (0,p,0), (p,0,90)]):
+        key = at_site(keys['standard'],site).translate((0,0,P['floor_z']))
+        assert all(key.intersect(obj).Volume()<.001 for obj in obstacles)
+        demo.add(key, name=f'key_{i}', color=cq.Color(1,.4,.05))
+        obstacles.append(key)
+    demo.export(str(out/'circuit_block.step'))
+
+
+keys=key_checks()
 report={}
 selected={m['id'] for m in json.loads((out/'cad-checks.json').read_text())}
 for m in M:
@@ -78,6 +138,7 @@ for m in M:
     assert all(a.isValid() and len(a.Solids())==1 for a in (s,l))
     assert s.intersect(l).Volume()<.001
     verify_markings(m, l)
+    sites=check_joint(m,s,l,keys)
     check_ports(m, s, l, lid(m, LEGACY_BORE), P['jack_mount_d'])
     verify_assembly(out/f'{key}_assembly.step', m, s, l)
     positions=jack_positions(m)
@@ -94,6 +155,8 @@ for m in M:
         assert battery.intersect(l).Volume()<.001
         assert battery.intersect(ctrl).Volume()<.001
     print('Verified', key, flush=True)
-    report[key]={'triangles':{t:closed_stl(out/f'{key}_{t}.stl') for t in ('shell','lid')},'mounted_sockets':len(positions),'bore_mm':P['jack_mount_d'],'bore_and_jack_enclosure_clear':True,'reimported_step_valid':True}
+    report[key]={'key_slots':sites,'triangles':{t:closed_stl(out/f'{key}_{t}.stl') for t in ('shell','lid')},'mounted_sockets':len(positions),'bore_mm':P['jack_mount_d'],'bore_and_jack_enclosure_clear':True,'reimported_step_valid':True}
+if {'power_9v','resistor_1k','led_red'} <= selected:
+    verify_block()
 (out/'verification.json').write_text(json.dumps(report,indent=2)+'\n')
 print('PASS:',len(report),'assemblies,',2*len(report),'closed STLs;',sum(len(m['ports']) for m in M if m['id'] in report),'jack envelopes.')

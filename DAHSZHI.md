@@ -2,7 +2,7 @@
 
 ![Outside and inside of the resistor cover with both sockets fitted](images/mount.jpg)
 
-The standard lid takes two sockets on 22 mm centres. Junction, NPN, selector and potentiometer each take a third. All 42 mounts have the same 3.2 mm panel thickness. Reuse the shells and the four M2.5 × 8 countersunk thread-forming screws per tile.
+The standard lid takes two sockets on 22 mm centres. Junction, NPN, selector and potentiometer each take a third. All 42 mounts have the same 3.2 mm panel thickness. Both smooth and slotted shells use the same lids and four M2.5 × 8 countersunk thread-forming screws per tile. Use the slotted version for joined blocks.
 
 ## Print one fit test
 

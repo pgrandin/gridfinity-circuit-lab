@@ -98,7 +98,7 @@ def main():
             check_ports(m,s,lid(m,SIZES[-1]),old,SIZES[-1])
         save(l,out/(m['id']+'_lid'),-l.BoundingBox().zmin)
         if m['id']=='resistor_1k':
-            save(s,out/'resistor_1k_unchanged_shell')
+            save(s,out/'resistor_1k_shell')
         audit['modules'].append({'id':m['id'],'jack_count':count,'jack_centers_mm':jack_positions(m)})
     (out/'fit-checks.json').write_text(json.dumps(audit,indent=2)+'\n')
     print('Checked',len(audit['modules']),'lids;',sum(m['jack_count'] for m in audit['modules']),'jack sites.')

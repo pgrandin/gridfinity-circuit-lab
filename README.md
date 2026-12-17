@@ -4,6 +4,12 @@ Editable CadQuery enclosure family for 19 beginner circuit modules. Battery-only
 
 ![Raised lettering, terminal labels and schematic symbols on all 19 covers](images/covers.png)
 
+## Connect the boxes
+
+![Three vertical keys joining the battery, resistor and LED tiles on a 2 × 2 grid](images/interlock.jpg)
+
+Slide a key down each shared cell edge before screwing on the lids. All 19 shells now have recessed slots. The existing lids and Gridfinity feet are unchanged. See INTERLOCK.md for the fit test, key sizes and assembly sequence.
+
 ## Build a first tile
 
 Download the first-fit pack or the complete STEP and STL set at https://github.com/pgrandin/gridfinity-circuit-lab/releases/latest
@@ -32,10 +38,10 @@ If the layer height or orientation changes, place the swap at the first layer sh
 Mm; +Y is rear; Z=0 at foot bottom; each tile centered on its full body. The [standard 42 mm pitch](https://github.com/gridfinity-unofficial/specification) is maintained, with a stepped foot at each cell and no electrical baseplate. Ordinary tile 1 × 1 (41.5 × 41.5 outside); battery 1 × 2 (41.5 × 83.5). Lid top Z42, no stack lip. Jack heads and controls project above the lid. This is a bench lab, not a shallow drawer insert.
 
 - Front A/B or +/− centers are X=−11/+11, Y=−10 from the front cell center, 22 mm apart; on the power tile absolute Y=−31. The junction adds C at X=0, Y=+11 from the front cell center. All have the same mounting face Z42.
-- Black 2 mm panel socket https://www.amazon.com/dp/B0CTKCQX5J with a solder tab and slotted nut. The 19 tiles require 42 sockets and 76 lid screws. The original Ø8.2 mm Electro-PJP holes have been replaced across both packs. Keep the existing shells.
+- Black 2 mm panel socket https://www.amazon.com/dp/B0CTKCQX5J with a solder tab and slotted nut. The 19 tiles require 42 sockets and 76 lid screws. The original Ø8.2 mm Electro-PJP holes have been replaced across both packs. Earlier smooth shells still take the lids. Use the slotted shells to connect neighbors.
 - Lid fasteners use four M2.5×8 countersunk thread-forming screws for plastic; sample the Ø2.05 pilot first and adjust for the screw/print. Orient shell base-down and lid underside-down; suggested 0.2 mm layers, four perimeters. The piezo lid has a projecting underside ring and needs support under the plate when printed labels up. Use a light base colour for contrast with black lettering. Hold the tile when unplugging until a physical check shows that it won't lift. Don't put loose magnets inside.
 - Toggle and power switch: 1/4-inch-class threaded toggle, SPST or COM/NO of SPDT, ≥12 VDC / 100 mA, body ≤16×12 and ≤12 mm below panel. Button: 12 mm threaded non-latching NO switch, ≥12 VDC / 100 mA, body ≤15 mm diameter and ≤22 mm below panel. Confirm your exact actuators and anti-rotation needs; these are prototype holes. Red LED opening 5.2 mm: retain a nominal 5 mm LED with a compatible clip/bracket behind lid; test the clip rather than relying on a tight hole.
-- Battery fits flat with snap end to rear, model-gauged at 48.5×26.5×17.5 mm per [Energizer 522](https://energizer.com/lat/puerto-rico/wp-content/uploads/sites/15/2024/05/522_9V.pdf). 11 mm nominal to rear inner wall from gauge at centerline, before snap wiring. The low rails are guides, not retention. Use a nonconductive strap/foam and confirm the covered snap and bend. Adult replacement via lid. Keep insulated joints, limiting resistors and battery separated and mechanically secured. The kit is not evaluated for unattended use or fault testing by children.
+- Battery fits flat with snap end to rear, model-gauged at 48.5×26.5×17.5 mm per [Energizer 522](https://energizer.com/lat/puerto-rico/wp-content/uploads/sites/15/2024/05/522_9V.pdf). The rear slot backing leaves 9.1 mm at the centerline beyond the battery gauge, before snap wiring. Check the corner screw bosses as well. The low rails are guides, not retention. Use a nonconductive strap/foam and confirm the covered snap and bend. Adult replacement via lid. Keep insulated joints, limiting resistors and battery separated and mechanically secured. The kit is not evaluated for unattended use or fault testing by children.
 
 ## Electrical assembly
 
@@ -71,4 +77,4 @@ python lab.py --out exports
 python verify.py exports
 ```
 
-Use `--only resistor_1k` for one tile, `--wave 1` for the original nine or `--wave 2` for the expansion. Use a separate output directory for each selection. Each module has a shell and a lid in STEP and STL, plus an assembly STEP showing the fitted jacks. Print only the shell and lid STLs. The assembly excludes wiring, screws, battery and control hardware. See PREVIEW.md for the optional Blender layout.
+Use `--only resistor_1k` for one tile, `--wave 1` for the original nine or `--wave 2` for the expansion. Use a separate output directory for each selection. Each module has a shell and a lid in STEP and STL, plus an assembly STEP showing the fitted jacks. For each tile print the shell and lid STLs. For a joined layout also print one full key per shared cell edge. The assembly excludes wiring, screws, battery and control hardware. See PREVIEW.md for the optional Blender layout.

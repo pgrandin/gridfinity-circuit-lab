@@ -26,6 +26,93 @@ def screw_positions(m):
 def jack_positions(m):
     _,_,front=layout(m); x=P['jack_pitch']/2; y=front+P['jack_y_from_front_cell_center']
     return [(-x,y),(x,y)]+([(0,y+21)] if len(m['ports'])==3 else [])
+
+# Each exposed cell edge gets the same vertical T slot. Local X points
+# out of the box. The origin is the pitch line, halfway across the seam.
+SLOT_DEPTH = 3.15
+LIP = 1.40
+MOUTH = 5.2
+HEAD = 10.8
+BACK = 1.25
+SIDE = 1.4
+KEY_FITS = {'snug': .15, 'standard': .20, 'loose': .25}
+KEY_END_PLAY = .4
+
+
+def joint_sites(m):
+    n, _, front = layout(m)
+    pitch = P['pitch']
+    for i in range(n):
+        y = front + i*pitch
+        yield pitch/2, y, 0
+        yield -pitch/2, y, 180
+    yield 0, n*pitch/2, 90
+    yield 0, -n*pitch/2, -90
+
+
+def at_site(part, site):
+    x, y, angle = site
+    return part.rotate((0,0,0), (0,0,1), angle).translate((x,y,0))
+
+
+def joint_wall():
+    # Continuous material behind the slot isolates the wiring. Build from
+    # the floor up so the T section needs no overhangs or internal supports.
+    z = P['floor_z']
+    h = P['tile_z'] - P['lid_thickness'] - z
+    gap = P['xy_gap']/2
+    depth = SLOT_DEPTH + BACK
+    rib = box(depth, HEAD+2*SIDE, h, -gap-depth/2, 0, z)
+    pocket = box(SLOT_DEPTH-LIP, HEAD, h+1, -gap-(SLOT_DEPTH+LIP)/2, 0, z)
+    mouth = box(LIP+1, MOUTH, h+1, -gap-(LIP-1)/2, 0, z)
+    return rib, pocket.fuse(mouth).clean()
+
+
+def joint_key(fit='standard'):
+    # Upright at print Z=0. Slide down to the floor stop before fitting
+    # the lids. Offset each mating face independently for printer tuning.
+    c = KEY_FITS[fit]
+    gap = P['xy_gap']/2
+    h = P['tile_z'] - P['lid_thickness'] - P['floor_z'] - KEY_END_PLAY
+    outer, inner = gap+SLOT_DEPTH-c, gap+LIP+c
+    end, waist = HEAD/2-c, MOUTH/2-c
+    pts = [(-outer,-end), (-inner,-end), (-inner,-waist), (inner,-waist),
+           (inner,-end), (outer,-end), (outer,end), (inner,end),
+           (inner,waist), (-inner,waist), (-inner,end), (-outer,end)]
+    key = cq.Workplane('XY').polyline(pts).close().extrude(h)
+    # Lead-in at the bed end, and a blind pilot for a spare lid screw
+    # used as a pull handle when both covers are off.
+    key = key.faces('<Z').edges().chamfer(.35).val()
+    return key.cut(cylinder(P['lid_screw_pilot_d'], 9, 0, 0, h-8)).clean()
+
+
+def export_joints(d):
+    for fit in KEY_FITS:
+        key = joint_key(fit)
+        assert key.isValid() and len(key.Solids()) == 1
+        for ext in ('stl','step'):
+            cq.exporters.export(key, str(d/f'key_{fit}.{ext}'), angularTolerance=.12)
+    # Short samples of the same five profiles for calibration. Touching
+    # the two pad edges sets the same seam as a 42 mm grid.
+    rib, slot = joint_wall()
+    height = P['tile_z'] - P['lid_thickness'] - P['floor_z']
+    wall = P['shell_wall']
+    stock = box(wall, 20, height, -(P['xy_gap']+wall)/2, 0, P['floor_z'])
+    sample = stock.fuse(rib).cut(slot).translate((0,0,2-P['floor_z']))
+    pad = box(12, 20, 2, -6, 0, 0)
+    pad = cq.Workplane(obj=pad).faces('<Z').edges().chamfer(.35).val()
+    sample = sample.fuse(pad).clean()
+    sample = sample.intersect(box(40,40,10))
+    pieces = [sample.translate((-4,0,0)),
+              sample.rotate((0,0,0),(0,0,1),180).translate((4,0,0))]
+    for fit, x in zip(KEY_FITS, (-14,0,14), strict=True):
+        stub = joint_key(fit).intersect(box(20,20,10))
+        pieces.append(stub.translate((x,-22,0)))
+    plate = cq.Compound.makeCompound(pieces)
+    assert plate.isValid() and len(plate.Solids()) == 5
+    cq.exporters.export(plate, str(d/'joint_fit_plate.stl'), angularTolerance=.12)
+
+
 def shell(m):
     n,h,_=layout(m); w=P['pitch']-P['xy_gap']; base=P['foot_profile'][-1][0]
     floor=P['floor_z']; wall=P['shell_wall']; top=P['tile_z']-P['lid_thickness']
@@ -36,11 +123,15 @@ def shell(m):
         s=s.fuse(cylinder(6.6,top-floor,x,y,floor))
     for x,y in screw_positions(m):
         s=s.cut(cylinder(P['lid_screw_pilot_d'],8.5,x,y,top-8.4))
+    rib, slot = joint_wall()
+    sites = list(joint_sites(m))
+    s = s.fuse(*(at_site(rib, site) for site in sites))
+    s = s.cut(*(at_site(slot, site) for site in sites))
     if m['kind']=='power':
         # 27.7 mm internal width. Retention is an adhesive-backed strap
         # across the body or a fitted nonconductive foam pad, not the snap wires.
-        for x in (-15,15):
-            s=s.fuse(box(2.3,42,5,x,3,floor))
+        for x in (-15.15,15.15):
+            s=s.fuse(box(2.6,42,5,x,3,floor))
         s=s.fuse(box(29,2,4,0,-22.2,floor))
     return s.clean()
 
@@ -179,6 +270,7 @@ def main():
     p.add_argument('--only',choices=[m['id'] for m in M])
     p.add_argument('--wave',type=int,choices=(1,2),help='Keep only one family wave')
     args=p.parse_args(); d=args.out; d.mkdir(parents=True,exist_ok=True)
+    export_joints(d)
     socket = cq.Assembly.importStep(str(ROOT/'hardware'/'dahszhi-2mm.step'))
     report=[]
     for m in M:

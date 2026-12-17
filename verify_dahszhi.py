@@ -32,7 +32,7 @@ def main():
             check_ports(m,shell(m),step,lid(m,LEGACY_BORE),report['design_bore_mm'])
     expected = {m['id'] + '_lid.stl' for m in report['modules']}
     if 'resistor_1k_lid.stl' in expected:
-        expected.add('resistor_1k_unchanged_shell.stl')
+        expected.add('resistor_1k_shell.stl')
     expected.add('Dahszhi_fit_gauge_3p8_to_7p2.stl')
     assert set(all_files) == expected
     print('PASS:',len(all_files),'closed STLs; reimport STEP and mount witnesses.')
